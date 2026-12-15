@@ -1224,7 +1224,7 @@ const progress = check(await db.rpc(
   { p_submission_id: attempt.submission_id }
 ));
 
-const answers = progress?.answers || {};
+const answers = structuredClone(progress?.answers || {});
 
 const saveStatus = node(
   'p',
@@ -1440,7 +1440,7 @@ const autoSave = setInterval(async () => {
   }
 
 }, 5000);
-
+examTimer = setInterval(tick, 250);
   tick();
   examPanel.scrollIntoView({behavior:'smooth'});
 }

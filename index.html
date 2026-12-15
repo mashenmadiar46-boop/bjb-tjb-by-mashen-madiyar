@@ -2387,6 +2387,662 @@ document.querySelector('footer').textContent =
 
 // ===== SUPER ADMIN КОДЫНЫҢ СОҢЫ =====
 
+// ===== v0.7.2 МҰҒАЛІМДЕРДІ РАСТАУ =====
+
+const requestStyle = document.createElement('style');
+
+requestStyle.textContent = `
+  #teacherRequestPanel {
+    background: white;
+    border: 1px solid #dbeafe;
+    border-radius: 20px;
+    padding: 25px;
+    margin: 20px 0;
+  }
+
+  #teacherRequestPanel h2 {
+    color: #1746a2;
+    margin-bottom: 12px;
+  }
+
+  #teacherRequestPanel label {
+    display: block;
+    font-weight: bold;
+    color: #334155;
+    margin-top: 15px;
+  }
+
+  #teacherRequestPanel input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    margin-top: 6px;
+    box-sizing: border-box;
+  }
+
+  #teacherRequestPanel button {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    margin-top: 15px;
+  }
+
+  .requestInfo {
+    background: #eff6ff;
+    color: #1746a2;
+    padding: 15px;
+    border-radius: 12px;
+    line-height: 1.6;
+    margin: 15px 0;
+  }
+
+  #requestStatus {
+    padding: 15px;
+    border-radius: 12px;
+    margin: 15px 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+`;
+
+document.head.append(requestStyle);
+
+const teacherRequestPanel =
+  document.createElement('section');
+
+teacherRequestPanel.id = 'teacherRequestPanel';
+
+teacherRequestPanel.innerHTML = `
+  <h2>👨‍🏫 Мұғалім ретінде тіркелу</h2>
+
+  <div class="requestInfo">
+    Мұғалім кабинетін ашу үшін
+    растауға өтініш жіберіңіз.
+    Өтінішті платформа әкімшісі тексереді.
+  </div>
+
+  <div id="requestStatus" class="hidden"></div>
+
+  <form id="teacherRequestForm">
+
+    <label>
+      Толық аты-жөніңіз
+      <input
+        id="requestName"
+        maxlength="200"
+        required
+        placeholder="Аты-жөніңіз"
+      >
+    </label>
+
+    <label>
+      Облыс
+      <input
+        id="requestRegion"
+        maxlength="200"
+        required
+        placeholder="Мысалы: Атырау облысы"
+      >
+    </label>
+
+    <label>
+      Аудан немесе қала
+      <input
+        id="requestDistrict"
+        maxlength="200"
+        required
+        placeholder="Мысалы: Жылыой ауданы"
+      >
+    </label>
+
+    <label>
+      Мектеп атауы
+      <input
+        id="requestSchool"
+        maxlength="200"
+        required
+        placeholder="Мектептің толық атауы"
+      >
+    </label>
+
+    <label>
+      Оқытатын пәніңіз
+      <input
+        id="requestSubject"
+        maxlength="200"
+        required
+        placeholder="Мысалы: Қазақ әдебиеті"
+      >
+    </label>
+
+    <label>
+      Жұмыс электрондық поштасы
+      (міндетті емес)
+      <input
+        id="requestEmail"
+        type="email"
+        maxlength="254"
+        placeholder="example@school.kz"
+      >
+    </label>
+
+    <p style="font-size:13px;color:#64748b">
+      Енгізілген мәліметтерді
+      платформа әкімшісі мұғалім
+      мәртебесін тексеру үшін қарайды.
+    </p>
+
+    <button type="submit">
+      Растауға өтініш жіберу
+    </button>
+
+  </form>
+
+  <button type="button" id="refreshRequest">
+    🔄 Өтініш мәртебесін жаңарту
+  </button>
+`;
+
+$('student').prepend(teacherRequestPanel);
+
+teacherRequestPanel.classList.add('hidden');
+
+const requestForm = $('teacherRequestForm');
+
+async function loadTeacherRequest() {
+
+  teacherRequestPanel.classList.add('hidden');
+
+  if (!profile || profile.role !== 'student') {
+    return;
+  }
+
+  try {
+
+    const result = check(
+      await db.rpc('my_teacher_request')
+    );
+
+    teacherRequestPanel.classList.remove('hidden');
+
+    const statusBox = $('requestStatus');
+
+    statusBox.classList.add('hidden');
+
+    requestForm.classList.remove('hidden');
+
+    if (!result) {
+
+      $('requestName').value =
+        profile.full_name || '';
+
+      return;
+
+    }
+
+    requestForm.classList.add('hidden');
+
+    statusBox.classList.remove('hidden');
+
+    if (result.status === 'pending') {
+
+      statusBox.style.background = '#fff7ed';
+
+      statusBox.style.color = '#9a3412';
+
+      statusBox.textContent =
+        '⏳ Өтінішіңіз қабылданды.\n' +
+        'Әкімшінің растауын күтіңіз.';
+
+    } else if (result.status === 'approved') {
+
+      statusBox.style.background = '#dcfce7';
+
+      statusBox.style.color = '#166534';
+
+      statusBox.textContent =
+        '✓ Мұғалім аккаунтыңыз расталды!\n' +
+        'Аккаунттан шығып, мұғалім ретінде кіріңіз.';
+
+    } else if (result.status === 'rejected') {
+
+      statusBox.style.background = '#fee2e2';
+
+      statusBox.style.color = '#991b1b';
+
+      statusBox.textContent =
+        'Өтініш қабылданбады.\n' +
+        (result.admin_comment ||
+          'Әкімшіге хабарласыңыз.');
+
+    }
+
+  } catch (e) {
+
+    msg(e.message, true);
+
+  }
+
+}
+
+form('teacherRequestForm', async () => {
+
+  if (!confirm(
+    'Мұғалім ретінде растауға өтініш жібересіз бе?'
+  )) {
+    return;
+  }
+
+  check(
+    await db.rpc('submit_teacher_request', {
+
+      p_full_name:
+        $('requestName').value.trim(),
+
+      p_region:
+        $('requestRegion').value.trim(),
+
+      p_district:
+        $('requestDistrict').value.trim(),
+
+      p_school:
+        $('requestSchool').value.trim(),
+
+      p_subject:
+        $('requestSubject').value.trim(),
+
+      p_work_email:
+        $('requestEmail').value.trim() || null
+
+    })
+  );
+
+  requestForm.reset();
+
+  await loadTeacherRequest();
+
+  msg('Өтінішіңіз сәтті жіберілді!');
+
+});
+
+$('refreshRequest').onclick = async () => {
+
+  try {
+
+    const currentUser = check(
+      await db.auth.getUser()
+    );
+
+    if (currentUser.user) {
+      await dashboard(currentUser.user);
+    }
+
+  } catch (e) {
+
+    msg(e.message, true);
+
+  }
+
+};
+
+const previousRequestDashboard = dashboard;
+
+dashboard = async function(u) {
+
+  await previousRequestDashboard(u);
+
+  await loadTeacherRequest();
+
+};
+
+const teacherRegisterButton =
+  document.createElement('button');
+
+teacherRegisterButton.type = 'button';
+
+teacherRegisterButton.id = 'teacherRegisterButton';
+
+teacherRegisterButton.textContent =
+  'Мұғалім ретінде тіркелу';
+
+teacherRegisterButton.style.background = '#1746a2';
+
+teacherRegisterButton.style.color = 'white';
+
+teacherRegisterButton.className = 'hidden';
+
+$('login').append(teacherRegisterButton);
+
+teacherRegisterButton.onclick = () => {
+
+  view('reg');
+
+  msg(
+    'Алдымен аккаунт ашыңыз. ' +
+    'Содан кейін мұғалім мәртебесіне өтініш беріңіз.'
+  );
+
+};
+
+const previousChooseRole = chooseRole;
+
+chooseRole = function(role) {
+
+  previousChooseRole(role);
+
+  teacherRegisterButton.classList.toggle(
+    'hidden',
+    role !== 'teacher'
+  );
+
+};
+
+const previousRequestView = view;
+
+view = function(id) {
+
+  previousRequestView(id);
+
+  teacherRegisterButton.classList.toggle(
+    'hidden',
+    id !== 'login' || selectedRole !== 'teacher'
+  );
+
+};
+
+(async () => {
+
+  try {
+
+    const data = check(
+      await db.auth.getSession()
+    );
+
+    if (data.session && profile) {
+      await loadTeacherRequest();
+    }
+
+  } catch (e) {
+
+    console.warn(e.message);
+
+  }
+
+})();
+
+// ===== МҰҒАЛІМ ӨТІНІШІ КОДЫНЫҢ СОҢЫ =====
+
+// ===== SUPER ADMIN: МҰҒАЛІМ ӨТІНІШТЕРІ =====
+
+const adminRequestsPanel =
+  document.createElement('section');
+
+adminRequestsPanel.id = 'adminRequestsPanel';
+
+adminRequestsPanel.innerHTML = `
+  <h2>👨‍🏫 Мұғалімдердің өтініштері</h2>
+
+  <p id="adminRequestCount">
+    Өтініштер жүктелуде...
+  </p>
+
+  <button type="button" id="refreshAdminRequests">
+    🔄 Өтініштерді жаңарту
+  </button>
+
+  <div id="adminRequestList"></div>
+`;
+
+adminPanel.append(adminRequestsPanel);
+
+async function loadAdminRequests() {
+
+  const list = $('adminRequestList');
+
+  list.replaceChildren();
+
+  $('adminRequestCount').textContent =
+    'Жүктелуде...';
+
+  try {
+
+    const allowed = check(
+      await db.rpc('is_super_admin')
+    );
+
+    if (allowed !== true) {
+      throw Error('Әкімші құқығы жоқ');
+    }
+
+    const requests = check(
+      await db.rpc('admin_teacher_requests')
+    ) || [];
+
+    const pending = requests.filter(
+      r => r.status === 'pending'
+    ).length;
+
+    $('adminRequestCount').textContent =
+      'Барлық өтініш: ' + requests.length +
+      ' | Тексеруді күтуде: ' + pending;
+
+    if (!requests.length) {
+
+      node(
+        'p',
+        'Әзірге мұғалімдерден өтініш жоқ.',
+        list
+      );
+
+      return;
+
+    }
+
+    for (const r of requests) {
+
+      const card = item(list, '');
+
+      card.style.padding = '20px';
+
+      card.style.marginTop = '15px';
+
+      card.style.borderRadius = '15px';
+
+      card.style.border = '1px solid #cbd5e1';
+
+      node('h3', r.full_name, card);
+
+      node('p', 'Облыс: ' + r.region, card);
+
+      node('p', 'Аудан: ' + r.district, card);
+
+      node('p', 'Мектеп: ' + r.school, card);
+
+      node('p', 'Пәні: ' + r.subject, card);
+
+      node(
+        'p',
+        'Жұмыс поштасы: ' +
+        (r.work_email || 'Көрсетілмеген'),
+        card
+      );
+
+      node(
+        'p',
+        'Өтініш берілген уақыт: ' +
+        formatDate(r.created_at),
+        card
+      );
+
+      const status = node('p', '', card);
+
+      if (r.status === 'pending') {
+
+        status.textContent =
+          '⏳ Тексеруді күтуде';
+
+        status.style.color = '#d97706';
+
+      } else if (r.status === 'approved') {
+
+        status.textContent = '✓ Расталды';
+
+        status.style.color = '#16803c';
+
+      } else {
+
+        status.textContent = '✕ Қабылданбады';
+
+        status.style.color = '#b83232';
+
+      }
+
+      if (r.admin_comment) {
+
+        node(
+          'p',
+          'Әкімші пікірі: ' + r.admin_comment,
+          card
+        );
+
+      }
+
+      if (r.status !== 'pending') {
+        continue;
+      }
+
+      const comment = document.createElement(
+        'textarea'
+      );
+
+      comment.placeholder = 'Әкімшінің пікірі';
+
+      comment.maxLength = 1000;
+
+      card.append(comment);
+
+      const approve = actionButton(
+        card,
+        '✓ Мұғалімді растау',
+        async () => {
+
+          if (!confirm(
+            'Мұғалімнің жұмыс орнын тексердіңіз бе? ' +
+            'Оған мұғалім құқығын бересіз бе?'
+          )) {
+            return;
+          }
+
+          check(
+            await db.rpc(
+              'review_teacher_request',
+              {
+                p_request_id: r.id,
+                p_approve: true,
+                p_comment: comment.value.trim()
+              }
+            )
+          );
+
+          await loadAdminStatistics();
+
+          msg('Мұғалім сәтті расталды!');
+
+        }
+      );
+
+      approve.style.background = '#16803c';
+
+      approve.style.color = 'white';
+
+      const reject = actionButton(
+        card,
+        '✕ Өтінішті қабылдамау',
+        async () => {
+
+          if (!comment.value.trim()) {
+            throw Error(
+              'Қабылдамау себебін жазыңыз'
+            );
+          }
+
+          if (!confirm(
+            'Өтінішті қабылдамайсыз ба?'
+          )) {
+            return;
+          }
+
+          check(
+            await db.rpc(
+              'review_teacher_request',
+              {
+                p_request_id: r.id,
+                p_approve: false,
+                p_comment: comment.value.trim()
+              }
+            )
+          );
+
+          await loadAdminStatistics();
+
+          msg('Өтініш қабылданбады');
+
+        }
+      );
+
+      reject.style.background = '#b83232';
+
+      reject.style.color = 'white';
+
+    }
+
+  } catch (e) {
+
+    list.replaceChildren();
+
+    $('adminRequestCount').textContent =
+      'Өтініштерді жүктеу мүмкін болмады';
+
+    msg(e.message, true);
+
+  }
+
+}
+
+$('refreshAdminRequests').onclick =
+  loadAdminRequests;
+
+const previousAdminStatistics =
+  loadAdminStatistics;
+
+loadAdminStatistics = async function() {
+
+  const success =
+    await previousAdminStatistics();
+
+  if (success) {
+    await loadAdminRequests();
+  }
+
+  return success;
+
+};
+
+db.auth.onAuthStateChange((event) => {
+
+  if (event === 'SIGNED_OUT') {
+
+    $('adminRequestList').replaceChildren();
+
+    $('adminRequestCount').textContent = '';
+
+  }
+
+});
+
+// ===== SUPER ADMIN ӨТІНІШТЕР КОДЫНЫҢ СОҢЫ =====
+
 </script>
 
 </body>

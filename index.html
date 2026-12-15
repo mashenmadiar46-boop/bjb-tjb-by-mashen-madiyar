@@ -5,43 +5,28 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>БЖБ / ТЖБ by Mashen Madiyar</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-* {
-  box-sizing: border-box;
-}
-
+* { box-sizing: border-box; }
 body {
   margin: 0;
   font-family: Arial, sans-serif;
   background: #f0f4f8;
   color: #18324d;
 }
-
 header {
-  background: linear-gradient(135deg, #123b68, #237bd3);
+  background: linear-gradient(135deg,#123b68,#237bd3);
   color: white;
   padding: 35px 20px;
   text-align: center;
 }
-
-header h1 {
-  font-size: 36px;
-  margin: 0;
-}
-
-header p {
-  margin: 10px 0;
-}
-
+header h1 { margin: 0; font-size: 36px; }
 main {
   max-width: 950px;
-  margin: 30px auto;
+  margin: 25px auto;
   padding: 15px;
 }
-
 .card {
   background: white;
   border-radius: 16px;
@@ -49,16 +34,8 @@ main {
   margin-bottom: 20px;
   box-shadow: 0 5px 20px #0000000d;
 }
-
-.login-card {
-  max-width: 450px;
-  margin: auto;
-}
-
-h2, h3 {
-  color: #1764a0;
-}
-
+.login-card { max-width: 450px; margin: auto; }
+h2,h3 { color: #1764a0; }
 input {
   width: 100%;
   padding: 14px;
@@ -67,7 +44,6 @@ input {
   border-radius: 9px;
   font-size: 16px;
 }
-
 button {
   width: 100%;
   background: #1764a0;
@@ -79,52 +55,34 @@ button {
   font-size: 16px;
   margin-top: 10px;
 }
-
-button:hover {
-  background: #104b7a;
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-.secondary {
-  background: #e7eef6;
-  color: #18324d;
-}
-
-.secondary:hover {
-  background: #d5e2ef;
-}
-
-.logout {
-  background: #c0392b;
-}
-
-.logout:hover {
-  background: #a93226;
-}
-
-.hidden {
-  display: none !important;
-}
-
+button:hover { background: #104b7a; }
+button:disabled { opacity: .6; cursor: wait; }
+.secondary { background: #e7eef6; color: #18324d; }
+.logout { background: #c0392b; }
+.hidden { display: none !important; }
 .class-item {
   background: #edf5ff;
-  padding: 16px;
-  border-radius: 10px;
-  margin-top: 10px;
+  padding: 18px;
+  border-radius: 12px;
+  margin-top: 15px;
   border-left: 5px solid #237bd3;
 }
-
-#message {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  padding: 10px;
+.class-code {
+  font-size: 22px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #1764a0;
+  background: white;
+  padding: 15px;
+  border-radius: 8px;
   text-align: center;
+  overflow-wrap: anywhere;
 }
-
+#message {
+  text-align: center;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
 footer {
   text-align: center;
   color: #718096;
@@ -145,59 +103,50 @@ footer {
 
 <div id="message" role="status" aria-live="polite"></div>
 
-<!-- КІРУ БӨЛІМІ -->
+<!-- ЖҮЙЕГЕ КІРУ -->
 
 <section id="loginSection" class="card login-card">
-
   <h2>Жүйеге кіру</h2>
 
   <form id="loginForm">
-
     <label for="loginEmail">Электрондық пошта</label>
     <input type="email" id="loginEmail"
-           autocomplete="email" required>
+      autocomplete="email" required>
 
     <label for="loginPassword">Құпиясөз</label>
     <input type="password" id="loginPassword"
-           autocomplete="current-password" required>
+      autocomplete="current-password" required>
 
     <button type="submit">Кіру</button>
-
   </form>
 
   <button class="secondary" onclick="showRegister()">
     Жаңа аккаунт ашу
   </button>
-
 </section>
 
-<!-- ТІРКЕЛУ БӨЛІМІ -->
+<!-- ОҚУШЫНЫ ТІРКЕУ -->
 
 <section id="registerSection" class="card login-card hidden">
-
   <h2>Оқушыны тіркеу</h2>
 
   <form id="registerForm">
-
     <label for="fullName">Аты-жөніңіз</label>
-    <input type="text" id="fullName"
-           maxlength="120" required>
+    <input id="fullName" maxlength="120" required>
 
     <label for="registerEmail">Электрондық пошта</label>
     <input type="email" id="registerEmail" required>
 
     <label for="registerPassword">Құпиясөз</label>
     <input type="password" id="registerPassword"
-           minlength="8" autocomplete="new-password" required>
+      minlength="8" autocomplete="new-password" required>
 
     <button type="submit">Тіркелу</button>
-
   </form>
 
   <button class="secondary" onclick="showLogin()">
     Артқа қайту
   </button>
-
 </section>
 
 <!-- МҰҒАЛІМ КАБИНЕТІ -->
@@ -211,19 +160,15 @@ footer {
   </div>
 
   <div class="card">
-
     <h3>Жаңа сынып ашу</h3>
 
     <form id="classForm">
-
-      <input type="text" id="className"
-             placeholder="Мысалы: 8Б сыныбы"
-             maxlength="80" required>
+      <input id="className"
+        placeholder="Мысалы: 8Б сыныбы"
+        maxlength="80" required>
 
       <button type="submit">Сынып қосу</button>
-
     </form>
-
   </div>
 
   <div class="card">
@@ -247,6 +192,29 @@ footer {
   </div>
 
   <div class="card">
+    <h3>Сыныпқа қосылу</h3>
+
+    <p>Мұғалім берген 12 таңбалы кодты енгізіңіз.</p>
+
+    <form id="joinForm">
+      <input id="joinCode"
+        placeholder="Сынып коды"
+        maxlength="12"
+        minlength="12"
+        pattern="[A-Fa-f0-9]{12}"
+        autocomplete="off"
+        required>
+
+      <button type="submit">Сыныпқа қосылу</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Менің сыныптарым</h3>
+    <div id="studentClasses"></div>
+  </div>
+
+  <div class="card">
     <h3>Менің тапсырмаларым</h3>
     <p>Тапсырмалар бөлімі әзірленуде.</p>
   </div>
@@ -266,7 +234,7 @@ footer {
 
 <footer>
   © 2026 БЖБ / ТЖБ by Mashen Madiyar
-  <p>Сынақ нұсқасы v0.2</p>
+  <p>Сынақ нұсқасы v0.3</p>
 </footer>
 
 <script>
@@ -286,7 +254,8 @@ const el = id => document.getElementById(id);
 
 function message(text, error = false) {
   el("message").textContent = text;
-  el("message").style.color = error ? "#c0392b" : "#16803c";
+  el("message").style.color =
+    error ? "#c0392b" : "#16803c";
 }
 
 function hideAll() {
@@ -311,7 +280,6 @@ function showRegister() {
 }
 
 async function runForm(event, action) {
-
   event.preventDefault();
 
   const button = event.currentTarget.querySelector(
@@ -324,11 +292,10 @@ async function runForm(event, action) {
   try {
     await action();
   } catch (error) {
-    message(error.message || "Қате пайда болды.", true);
+    message(error.message || "Қате пайда болды", true);
   } finally {
     button.disabled = false;
   }
-
 }
 
 // ЖҮЙЕГЕ КІРУ
@@ -345,13 +312,12 @@ el("loginForm").addEventListener("submit", event =>
     if (error) throw error;
 
     el("loginPassword").value = "";
-
     await openDashboard(data.user);
 
   })
 );
 
-// ОҚУШЫНЫ ТІРКЕУ
+// ТІРКЕЛУ
 
 el("registerForm").addEventListener("submit", event =>
   runForm(event, async () => {
@@ -359,7 +325,7 @@ el("registerForm").addEventListener("submit", event =>
     const fullName = el("fullName").value.trim();
 
     if (!fullName) {
-      throw new Error("Аты-жөніңізді енгізіңіз.");
+      throw new Error("Аты-жөніңізді енгізіңіз");
     }
 
     const { data, error } = await db.auth.signUp({
@@ -367,9 +333,7 @@ el("registerForm").addEventListener("submit", event =>
       password: el("registerPassword").value,
       options: {
         emailRedirectTo: siteUrl,
-        data: {
-          full_name: fullName
-        }
+        data: { full_name: fullName }
       }
     });
 
@@ -381,15 +345,13 @@ el("registerForm").addEventListener("submit", event =>
       await openDashboard(data.user);
     } else {
       showLogin();
-      message(
-        "Электрондық поштаңызды тексеріп, тіркелуді растаңыз."
-      );
+      message("Электрондық поштаңызды тексеріп, тіркелуді растаңыз.");
     }
 
   })
 );
 
-// ЖЕКЕ КАБИНЕТТІ АШУ
+// ЖЕКЕ КАБИНЕТ
 
 async function openDashboard(user) {
 
@@ -418,9 +380,7 @@ async function openDashboard(user) {
       "Қош келдіңіз, " + profile.full_name + "!";
 
     el("teacherSection").classList.remove("hidden");
-
     message("");
-
     await loadClasses();
 
   } else if (profile.role === "student") {
@@ -429,33 +389,30 @@ async function openDashboard(user) {
       "Қош келдіңіз, " + profile.full_name + "!";
 
     el("studentSection").classList.remove("hidden");
-
     message("");
+    await loadStudentClasses();
 
   } else {
-
     showLogin();
-
     message("Бұл рөлдің кабинеті әзірленуде.", true);
-
   }
 
 }
 
-// ЖАҢА СЫНЫП ҚОСУ
+// СЫНЫП АШУ
 
 el("classForm").addEventListener("submit", event =>
   runForm(event, async () => {
 
     if (!currentUser ||
         currentProfile?.role !== "teacher") {
-      throw new Error("Мұғалім рұқсаты қажет.");
+      throw new Error("Мұғалім рұқсаты қажет");
     }
 
     const name = el("className").value.trim();
 
     if (!name) {
-      throw new Error("Сынып атауын енгізіңіз.");
+      throw new Error("Сынып атауын енгізіңіз");
     }
 
     const { error } = await db
@@ -468,25 +425,22 @@ el("classForm").addEventListener("submit", event =>
     if (error) throw error;
 
     el("className").value = "";
-
     await loadClasses();
-
     message("Сынып сәтті қосылды!");
 
   })
 );
 
-// СЫНЫПТАРДЫ КӨРСЕТУ
+// МҰҒАЛІМНІҢ СЫНЫПТАРЫ
 
 async function loadClasses() {
 
   const list = el("classList");
-
   list.textContent = "Жүктелуде...";
 
   const { data, error } = await db
     .from("classes")
-    .select("id, name")
+    .select("id, name, join_code")
     .eq("teacher_id", currentUser.id)
     .order("created_at", { ascending: false });
 
@@ -502,10 +456,107 @@ async function loadClasses() {
     return;
   }
 
+  for (const item of data) {
+
+    const div = document.createElement("div");
+    div.className = "class-item";
+
+    const title = document.createElement("h3");
+    title.textContent = item.name;
+
+    const countText = document.createElement("p");
+    countText.textContent = "Оқушылар саны жүктелуде...";
+
+    const label = document.createElement("p");
+    label.textContent = "Сыныпқа қосылу коды:";
+
+    const code = document.createElement("div");
+    code.className = "class-code";
+    code.textContent = item.join_code;
+
+    const copy = document.createElement("button");
+    copy.textContent = "Кодты көшіру";
+
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(item.join_code);
+        message("Сынып коды көшірілді!");
+      } catch {
+        message("Кодты қолмен көшіріңіз.", true);
+      }
+    };
+
+    div.append(title, countText, label, code, copy);
+    list.appendChild(div);
+
+    const { count, error: countError } = await db
+      .from("class_members")
+      .select("*", { count: "exact", head: true })
+      .eq("class_id", item.id);
+
+    countText.textContent = countError
+      ? "Оқушылар санын жүктеу мүмкін болмады"
+      : "Оқушылар саны: " + count;
+
+  }
+
+}
+
+// ОҚУШЫНЫҢ КОД АРҚЫЛЫ ҚОСЫЛУЫ
+
+el("joinForm").addEventListener("submit", event =>
+  runForm(event, async () => {
+
+    if (currentProfile?.role !== "student") {
+      throw new Error("Оқушы рұқсаты қажет");
+    }
+
+    const code = el("joinCode").value.trim().toUpperCase();
+
+    if (!/^[A-F0-9]{12}$/.test(code)) {
+      throw new Error("12 таңбалы дұрыс кодты енгізіңіз");
+    }
+
+    const { data, error } = await db.rpc("join_class", {
+      p_code: code
+    });
+
+    if (error) throw error;
+
+    el("joinCode").value = "";
+
+    await loadStudentClasses();
+
+    message(data + " сыныбына сәтті қосылдыңыз!");
+
+  })
+);
+
+// ОҚУШЫНЫҢ СЫНЫПТАРЫ
+
+async function loadStudentClasses() {
+
+  const list = el("studentClasses");
+  list.textContent = "Жүктелуде...";
+
+  const { data, error } =
+    await db.rpc("my_joined_classes");
+
+  if (error) {
+    list.textContent = "Сыныптарды жүктеу мүмкін болмады.";
+    throw error;
+  }
+
+  list.textContent = "";
+
+  if (!data || !data.length) {
+    list.textContent = "Сіз әлі ешбір сыныпқа қосылмадыңыз.";
+    return;
+  }
+
   data.forEach(item => {
 
     const div = document.createElement("div");
-
     div.className = "class-item";
     div.textContent = item.name;
 
@@ -530,6 +581,7 @@ async function logout() {
   currentProfile = null;
 
   el("classList").textContent = "";
+  el("studentClasses").textContent = "";
   el("teacherName").textContent = "";
   el("studentName").textContent = "";
 
@@ -537,7 +589,7 @@ async function logout() {
 
 }
 
-// САҚТАЛҒАН СЕССИЯНЫ ТЕКСЕРУ
+// СЕССИЯНЫ ТЕКСЕРУ
 
 async function init() {
 
@@ -554,11 +606,8 @@ async function init() {
     }
 
   } catch (error) {
-
     showLogin();
-
     message(error.message, true);
-
   }
 
 }

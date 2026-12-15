@@ -1998,6 +1998,395 @@ document.querySelector('footer').textContent =
 
 // ===== v0.7 КОДЫНЫҢ СОҢЫ =====
 
+// ===== v0.7.1 SUPER ADMIN =====
+
+const adminStyle = document.createElement('style');
+
+adminStyle.textContent = `
+  #adminPanel {
+    max-width: 900px;
+    margin: 25px auto;
+    padding: 20px;
+  }
+
+  .adminHeader {
+    background: linear-gradient(135deg, #172554, #2563eb);
+    color: white;
+    border-radius: 22px;
+    padding: 28px;
+    margin-bottom: 25px;
+  }
+
+  .adminHeader h2 {
+    color: white;
+    margin: 10px 0;
+    font-size: 28px;
+  }
+
+  .adminHeader p {
+    color: #dbeafe;
+  }
+
+  .adminGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin: 20px 0;
+  }
+
+  .adminStat {
+    background: white;
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 4px 18px #17255412;
+    border: 1px solid #e2e8f0;
+  }
+
+  .adminStatIcon {
+    font-size: 28px;
+    margin-bottom: 12px;
+  }
+
+  .adminStatNumber {
+    font-size: 32px;
+    font-weight: bold;
+    color: #1746a2;
+    margin: 8px 0;
+  }
+
+  .adminStatLabel {
+    color: #64748b;
+    font-size: 14px;
+  }
+
+  #openAdmin {
+    background: #172554;
+    color: white;
+    border-radius: 12px;
+    padding: 15px;
+    margin: 15px 0;
+    width: 100%;
+    font-weight: bold;
+  }
+
+  .adminAction {
+    background: #1746a2;
+    color: white;
+    border-radius: 12px;
+    padding: 14px;
+    margin: 8px 0;
+    width: 100%;
+  }
+
+  #adminBack {
+    background: #e2e8f0;
+    color: #172554;
+  }
+
+  #adminStatus {
+    color: #64748b;
+    font-size: 14px;
+    margin: 15px 0;
+  }
+
+  @media (max-width: 650px) {
+    .adminGrid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .adminStat {
+      padding: 15px;
+    }
+
+    #adminPanel {
+      padding: 10px;
+    }
+  }
+`;
+
+document.head.append(adminStyle);
+
+const adminPanel = document.createElement('section');
+
+adminPanel.id = 'adminPanel';
+adminPanel.className = 'hidden';
+
+adminPanel.innerHTML = `
+  <div class="adminHeader">
+    <div style="font-size:40px">🛡️</div>
+    <h2>Super Admin</h2>
+    <p>Mashen Madiyar</p>
+    <p>Платформаны басқару кабинеті</p>
+  </div>
+
+  <h2>Жалпы статистика</h2>
+
+  <div class="adminGrid">
+
+    <div class="adminStat">
+      <div class="adminStatIcon">👨‍🏫</div>
+      <div class="adminStatNumber" id="statTeachers">—</div>
+      <div class="adminStatLabel">Мұғалімдер</div>
+    </div>
+
+    <div class="adminStat">
+      <div class="adminStatIcon">🎓</div>
+      <div class="adminStatNumber" id="statStudents">—</div>
+      <div class="adminStatLabel">Оқушылар</div>
+    </div>
+
+    <div class="adminStat">
+      <div class="adminStatIcon">🏫</div>
+      <div class="adminStatNumber" id="statClasses">—</div>
+      <div class="adminStatLabel">Сыныптар</div>
+    </div>
+
+    <div class="adminStat">
+      <div class="adminStatIcon">📝</div>
+      <div class="adminStatNumber" id="statAssessments">—</div>
+      <div class="adminStatLabel">БЖБ / ТЖБ</div>
+    </div>
+
+    <div class="adminStat">
+      <div class="adminStatIcon">📊</div>
+      <div class="adminStatNumber" id="statSubmissions">—</div>
+      <div class="adminStatLabel">Тапсырма әрекеттері</div>
+    </div>
+
+    <div class="adminStat">
+      <div class="adminStatIcon">👥</div>
+      <div class="adminStatNumber" id="statUsers">—</div>
+      <div class="adminStatLabel">Пайдаланушылар</div>
+    </div>
+
+  </div>
+
+  <p id="adminStatus"></p>
+
+  <button type="button" class="adminAction" id="adminRefresh">
+    🔄 Статистиканы жаңарту
+  </button>
+
+  <button type="button" class="adminAction" id="adminBack">
+    ← Мұғалім кабинетіне қайту
+  </button>
+`;
+
+$('teacher').after(adminPanel);
+
+const openAdmin = document.createElement('button');
+
+openAdmin.id = 'openAdmin';
+openAdmin.type = 'button';
+openAdmin.className = 'hidden';
+openAdmin.textContent = '🛡️ Super Admin кабинеті';
+
+$('teacher').prepend(openAdmin);
+
+function clearAdminStats() {
+  [
+    'statTeachers',
+    'statStudents',
+    'statClasses',
+    'statAssessments',
+    'statSubmissions',
+    'statUsers'
+  ].forEach(id => {
+    $(id).textContent = '—';
+  });
+}
+
+async function loadAdminStatistics() {
+
+  clearAdminStats();
+
+  $('adminStatus').textContent = 'Жүктелуде...';
+
+  try {
+
+    const allowed = check(
+      await db.rpc('is_super_admin')
+    );
+
+    if (allowed !== true) {
+      throw Error('Әкімші құқығы жоқ');
+    }
+
+    const stats = check(
+      await db.rpc('admin_statistics')
+    );
+
+    $('statTeachers').textContent = stats.teachers;
+    $('statStudents').textContent = stats.students;
+    $('statClasses').textContent = stats.classes;
+    $('statAssessments').textContent = stats.assessments;
+    $('statSubmissions').textContent = stats.submissions;
+    $('statUsers').textContent = stats.users;
+
+    $('adminStatus').textContent =
+      'Жаңартылды: ' +
+      new Date().toLocaleString('kk-KZ');
+
+    return true;
+
+  } catch (e) {
+
+    clearAdminStats();
+
+    $('adminStatus').textContent = e.message;
+
+    adminPanel.classList.add('hidden');
+
+    msg(e.message, true);
+
+    return false;
+
+  }
+}
+
+async function checkAdminAccess() {
+
+  openAdmin.classList.add('hidden');
+
+  try {
+
+    const allowed = check(
+      await db.rpc('is_super_admin')
+    );
+
+    if (allowed === true) {
+      openAdmin.classList.remove('hidden');
+    }
+
+  } catch (e) {
+
+    console.warn('Admin access:', e.message);
+
+  }
+}
+
+openAdmin.onclick = async () => {
+
+  openAdmin.disabled = true;
+
+  try {
+
+    const success = await loadAdminStatistics();
+
+    if (success) {
+
+      $('teacher').classList.add('hidden');
+
+      adminPanel.classList.remove('hidden');
+
+      adminPanel.scrollIntoView({
+        behavior: 'smooth'
+      });
+
+    }
+
+  } finally {
+
+    openAdmin.disabled = false;
+
+  }
+
+};
+
+$('adminRefresh').onclick = async () => {
+
+  $('adminRefresh').disabled = true;
+
+  try {
+
+    const success = await loadAdminStatistics();
+
+    if (!success) {
+      view('teacher');
+    }
+
+  } finally {
+
+    $('adminRefresh').disabled = false;
+
+  }
+
+};
+
+$('adminBack').onclick = () => {
+
+  adminPanel.classList.add('hidden');
+
+  clearAdminStats();
+
+  view('teacher');
+
+};
+
+const previousAdminView = view;
+
+view = function(id) {
+
+  adminPanel.classList.add('hidden');
+
+  clearAdminStats();
+
+  previousAdminView(id);
+
+};
+
+const previousAdminDashboard = dashboard;
+
+dashboard = async function(u) {
+
+  openAdmin.classList.add('hidden');
+
+  await previousAdminDashboard(u);
+
+  await checkAdminAccess();
+
+};
+
+db.auth.onAuthStateChange((event) => {
+
+  if (event === 'SIGNED_OUT') {
+
+    openAdmin.classList.add('hidden');
+
+    adminPanel.classList.add('hidden');
+
+    clearAdminStats();
+
+  }
+
+});
+
+(async () => {
+
+  try {
+
+    const data = check(
+      await db.auth.getSession()
+    );
+
+    if (data.session) {
+      await checkAdminAccess();
+    }
+
+  } catch (e) {
+
+    console.warn(e.message);
+
+  }
+
+})();
+
+document.querySelector('footer').textContent =
+  'БЖБ / ТЖБ by Mashen Madiyar · v0.7.1 Beta · 2026';
+
+// ===== SUPER ADMIN КОДЫНЫҢ СОҢЫ =====
+
 </script>
 
 </body>

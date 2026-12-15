@@ -1,618 +1,938 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="kk">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>БЖБ / ТЖБ by Mashen Madiyar</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f0f4f8;
-  color: #18324d;
-}
-header {
-  background: linear-gradient(135deg,#123b68,#237bd3);
-  color: white;
-  padding: 35px 20px;
-  text-align: center;
-}
-header h1 { margin: 0; font-size: 36px; }
-main {
-  max-width: 950px;
-  margin: 25px auto;
-  padding: 15px;
-}
-.card {
-  background: white;
-  border-radius: 16px;
-  padding: 25px;
-  margin-bottom: 20px;
-  box-shadow: 0 5px 20px #0000000d;
-}
-.login-card { max-width: 450px; margin: auto; }
-h2,h3 { color: #1764a0; }
-input {
-  width: 100%;
-  padding: 14px;
-  margin: 8px 0;
-  border: 1px solid #ccd5df;
-  border-radius: 9px;
-  font-size: 16px;
-}
-button {
-  width: 100%;
-  background: #1764a0;
-  color: white;
-  padding: 14px;
-  border: none;
-  border-radius: 9px;
-  cursor: pointer;
-  font-size: 16px;
-  margin-top: 10px;
-}
-button:hover { background: #104b7a; }
-button:disabled { opacity: .6; cursor: wait; }
-.secondary { background: #e7eef6; color: #18324d; }
-.logout { background: #c0392b; }
-.hidden { display: none !important; }
-.class-item {
-  background: #edf5ff;
-  padding: 18px;
-  border-radius: 12px;
-  margin-top: 15px;
-  border-left: 5px solid #237bd3;
-}
-.class-code {
-  font-size: 22px;
-  font-weight: bold;
-  letter-spacing: 2px;
-  color: #1764a0;
-  background: white;
-  padding: 15px;
-  border-radius: 8px;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-#message {
-  text-align: center;
-  padding: 12px;
-  overflow-wrap: anywhere;
-}
-footer {
-  text-align: center;
-  color: #718096;
-  padding: 25px;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#f0f4f8;color:#18324d;font:16px Arial}
+header{background:linear-gradient(135deg,#123b68,#237bd3);color:white;text-align:center;padding:30px}
+main{max-width:950px;margin:auto;padding:18px}
+section,article{background:white;padding:22px;border-radius:14px;margin-bottom:18px}
+input,select,textarea,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ccd5df;border-radius:8px;font:inherit}
+button{background:#1764a0;color:white;cursor:pointer;border:0}
+button:disabled{opacity:.5}
+h2,h3{color:#1764a0}
+label{display:block;margin-top:8px}
+.hidden{display:none!important}
+.item{background:#edf5ff;padding:16px;margin:12px 0;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.secondary{background:#64748b}
+.danger{background:#b83232}
+#msg{padding:10px;white-space:pre-wrap}
+footer{text-align:center;padding:20px}
+input[type=checkbox]{width:auto}
 </style>
 </head>
-
 <body>
 
 <header>
-  <h1>БЖБ / ТЖБ</h1>
-  <p>by Mashen Madiyar</p>
-  <p>Онлайн бағалау платформасы</p>
+<h1>БЖБ / ТЖБ</h1>
+by Mashen Madiyar
+<p>Онлайн бағалау платформасы</p>
 </header>
 
 <main>
 
-<div id="message" role="status" aria-live="polite"></div>
+<div id="msg" role="status"></div>
 
-<!-- ЖҮЙЕГЕ КІРУ -->
-
-<section id="loginSection" class="card login-card">
-  <h2>Жүйеге кіру</h2>
-
-  <form id="loginForm">
-    <label for="loginEmail">Электрондық пошта</label>
-    <input type="email" id="loginEmail"
-      autocomplete="email" required>
-
-    <label for="loginPassword">Құпиясөз</label>
-    <input type="password" id="loginPassword"
-      autocomplete="current-password" required>
-
-    <button type="submit">Кіру</button>
-  </form>
-
-  <button class="secondary" onclick="showRegister()">
-    Жаңа аккаунт ашу
-  </button>
+<section id="login">
+<h2>Жүйеге кіру</h2>
+<form id="lf">
+<input id="email" type="email" placeholder="Электрондық пошта" required>
+<input id="pw" type="password" placeholder="Құпиясөз" required>
+<button>Кіру</button>
+</form>
+<button id="regopen" class="secondary">Жаңа аккаунт ашу</button>
 </section>
 
-<!-- ОҚУШЫНЫ ТІРКЕУ -->
-
-<section id="registerSection" class="card login-card hidden">
-  <h2>Оқушыны тіркеу</h2>
-
-  <form id="registerForm">
-    <label for="fullName">Аты-жөніңіз</label>
-    <input id="fullName" maxlength="120" required>
-
-    <label for="registerEmail">Электрондық пошта</label>
-    <input type="email" id="registerEmail" required>
-
-    <label for="registerPassword">Құпиясөз</label>
-    <input type="password" id="registerPassword"
-      minlength="8" autocomplete="new-password" required>
-
-    <button type="submit">Тіркелу</button>
-  </form>
-
-  <button class="secondary" onclick="showLogin()">
-    Артқа қайту
-  </button>
+<section id="reg" class="hidden">
+<h2>Оқушыны тіркеу</h2>
+<form id="rf">
+<input id="rn" placeholder="Аты-жөні" required>
+<input id="re" type="email" required placeholder="Пошта">
+<input id="rp" type="password" minlength="12" required placeholder="Құпиясөз">
+<button>Тіркелу</button>
+</form>
+<button id="back">Артқа</button>
 </section>
 
-<!-- МҰҒАЛІМ КАБИНЕТІ -->
+<div id="teacher" class="hidden">
 
-<section id="teacherSection" class="hidden">
+<section>
+<h2>Мұғалімнің жеке кабинеті</h2>
+<p id="tn"></p>
 
-  <div class="card">
-    <h2>Мұғалімнің жеке кабинеті</h2>
-    <p id="teacherName"></p>
-    <p>БЖБ және ТЖБ басқару жүйесі</p>
-  </div>
+<form id="cf">
+<input id="cn" placeholder="Жаңа сынып: 8Б" required maxlength="80">
+<button>Сынып қосу</button>
+</form>
 
-  <div class="card">
-    <h3>Жаңа сынып ашу</h3>
+<h3>Менің сыныптарым</h3>
+<div id="cl"></div>
+</section>
 
-    <form id="classForm">
-      <input id="className"
-        placeholder="Мысалы: 8Б сыныбы"
-        maxlength="80" required>
+<section>
 
-      <button type="submit">Сынып қосу</button>
-    </form>
-  </div>
+<h2>БЖБ / ТЖБ құрастыру</h2>
 
-  <div class="card">
-    <h3>Менің сыныптарым</h3>
-    <div id="classList"></div>
-  </div>
+<form id="af">
 
-  <button class="logout" onclick="logout()">
-    Аккаунттан шығу
-  </button>
+<label>Бағалау түрі
+<select id="at">
+<option value="BJB">БЖБ</option>
+<option value="TJB">ТЖБ</option>
+</select>
+</label>
+
+<label>Сынып
+<select id="ac" required></select>
+</label>
+
+<label>Пән
+<select id="as" required></select>
+</label>
+
+<label>Тоқсан
+<select id="aq">
+<option>1</option>
+<option>2</option>
+<option>3</option>
+<option>4</option>
+</select>
+</label>
+
+<label>Атауы
+<input id="an" required>
+</label>
+
+<label>Тақырып
+<input id="topic" required>
+</label>
+
+<label>Оқу мақсаты
+<textarea id="obj"></textarea>
+</label>
+
+<label>Уақыт (минут)
+<input id="dur" type="number" min="1" max="300" value="20" required>
+</label>
+
+<label>Нұсқа
+<input id="variant" type="number" min="1" value="1" required>
+</label>
+
+<h3>Тапсырмалар</h3>
+
+<div id="qs"></div>
+
+<button type="button" id="addq">
++ Тапсырма қосу
+</button>
+
+<p id="total">Жалпы балл: 0</p>
+
+<button id="save">
+Жоба ретінде сақтау
+</button>
+
+</form>
+</section>
+
+<section>
+<h2>Менің БЖБ / ТЖБ жұмыстарым</h2>
+<div id="al"></div>
+</section>
+
+</div>
+
+<div id="student" class="hidden">
+
+<section>
+
+<h2>Оқушының жеке кабинеті</h2>
+
+<p id="sn"></p>
+
+<form id="jf">
+
+<input id="jc" required
+pattern="[A-Fa-f0-9]{12}"
+maxlength="12"
+placeholder="12 таңбалы сынып коды">
+
+<button>Сыныпқа қосылу</button>
+
+</form>
+
+<h3>Менің сыныптарым</h3>
+
+<div id="sc"></div>
+
+<h3>Менің тапсырмаларым</h3>
+
+Әзірленуде.
 
 </section>
 
-<!-- ОҚУШЫ КАБИНЕТІ -->
+</div>
 
-<section id="studentSection" class="hidden">
-
-  <div class="card">
-    <h2>Оқушының жеке кабинеті</h2>
-    <p id="studentName"></p>
-  </div>
-
-  <div class="card">
-    <h3>Сыныпқа қосылу</h3>
-
-    <p>Мұғалім берген 12 таңбалы кодты енгізіңіз.</p>
-
-    <form id="joinForm">
-      <input id="joinCode"
-        placeholder="Сынып коды"
-        maxlength="12"
-        minlength="12"
-        pattern="[A-Fa-f0-9]{12}"
-        autocomplete="off"
-        required>
-
-      <button type="submit">Сыныпқа қосылу</button>
-    </form>
-  </div>
-
-  <div class="card">
-    <h3>Менің сыныптарым</h3>
-    <div id="studentClasses"></div>
-  </div>
-
-  <div class="card">
-    <h3>Менің тапсырмаларым</h3>
-    <p>Тапсырмалар бөлімі әзірленуде.</p>
-  </div>
-
-  <div class="card">
-    <h3>Менің нәтижелерім</h3>
-    <p>Бағалау бөлімі әзірленуде.</p>
-  </div>
-
-  <button class="logout" onclick="logout()">
-    Аккаунттан шығу
-  </button>
-
-</section>
+<button id="logout" class="hidden danger">
+Аккаунттан шығу
+</button>
 
 </main>
 
 <footer>
-  © 2026 БЖБ / ТЖБ by Mashen Madiyar
-  <p>Сынақ нұсқасы v0.3</p>
+Сынақ нұсқасы v0.4 · 2026
 </footer>
 
 <script>
 
 const db = window.supabase.createClient(
-  "https://dfnefqdswekidzzhtknn.supabase.co",
-  "sb_publishable_28eBFfXA0BApowDYL1XEoQ_o0IwzQFP"
+'https://dfnefqdswekidzzhtknn.supabase.co',
+'sb_publishable_28eBFfXA0BApowDYL1XEoQ_o0IwzQFP'
 );
 
-const siteUrl =
-  "https://mashenmadiar46-boop.github.io/bjb-tjb-by-mashen-madiyar/";
+const $ = id => document.getElementById(id);
 
-let currentUser = null;
-let currentProfile = null;
+let user, profile;
 
-const el = id => document.getElementById(id);
+const types = {
+single:'Бір дұрыс жауап',
+multiple:'Бірнеше дұрыс жауап',
+short:'Қысқа жауап',
+essay:'Эссе',
+file:'Файл немесе сурет',
+matching:'Сәйкестендіру',
+open:'Ашық сұрақ'
+};
 
-function message(text, error = false) {
-  el("message").textContent = text;
-  el("message").style.color =
-    error ? "#c0392b" : "#16803c";
+function msg(t,e=false){
+$('msg').textContent=t;
+$('msg').style.color=e?'#b83232':'#16803c';
 }
 
-function hideAll() {
-  [
-    "loginSection",
-    "registerSection",
-    "teacherSection",
-    "studentSection"
-  ].forEach(id => el(id).classList.add("hidden"));
+function check(r){
+if(r.error) throw r.error;
+return r.data;
 }
 
-function showLogin() {
-  hideAll();
-  el("loginSection").classList.remove("hidden");
-  message("");
+function view(id){
+for(const x of ['login','reg','teacher','student']){
+$(x).classList.toggle('hidden',x!==id);
+}
+$('logout').classList.toggle(
+'hidden',
+!['teacher','student'].includes(id)
+);
 }
 
-function showRegister() {
-  hideAll();
-  el("registerSection").classList.remove("hidden");
-  message("");
-}
+function form(id,fn){
+$(id).onsubmit=async e=>{
+e.preventDefault();
 
-async function runForm(event, action) {
-  event.preventDefault();
-
-  const button = event.currentTarget.querySelector(
-    'button[type="submit"]'
-  );
-
-  button.disabled = true;
-  message("Күте тұрыңыз...");
-
-  try {
-    await action();
-  } catch (error) {
-    message(error.message || "Қате пайда болды", true);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-// ЖҮЙЕГЕ КІРУ
-
-el("loginForm").addEventListener("submit", event =>
-  runForm(event, async () => {
-
-    const { data, error } =
-      await db.auth.signInWithPassword({
-        email: el("loginEmail").value.trim(),
-        password: el("loginPassword").value
-      });
-
-    if (error) throw error;
-
-    el("loginPassword").value = "";
-    await openDashboard(data.user);
-
-  })
+const b=e.currentTarget.querySelector(
+'button[type=submit],button:not([type])'
 );
 
-// ТІРКЕЛУ
+if(b)b.disabled=true;
 
-el("registerForm").addEventListener("submit", event =>
-  runForm(event, async () => {
+try{
+msg('Жүктелуде...');
+await fn();
+}catch(e){
+msg(e.message,true);
+}finally{
+if(b)b.disabled=false;
+}
+};
+}
 
-    const fullName = el("fullName").value.trim();
+function node(tag,text,parent){
+const n=document.createElement(tag);
+n.textContent=text;
+if(parent)parent.append(n);
+return n;
+}
 
-    if (!fullName) {
-      throw new Error("Аты-жөніңізді енгізіңіз");
-    }
+function opts(el,rows){
+el.replaceChildren();
 
-    const { data, error } = await db.auth.signUp({
-      email: el("registerEmail").value.trim(),
-      password: el("registerPassword").value,
-      options: {
-        emailRedirectTo: siteUrl,
-        data: { full_name: fullName }
-      }
-    });
+for(const r of rows){
+const o=node('option',r.name,el);
+o.value=r.id;
+}
+}
 
-    if (error) throw error;
+function item(parent,text){
+const n=node('div',text,parent);
+n.className='item';
+return n;
+}
 
-    el("registerPassword").value = "";
+async function dashboard(u){
 
-    if (data.session) {
-      await openDashboard(data.user);
-    } else {
-      showLogin();
-      message("Электрондық поштаңызды тексеріп, тіркелуді растаңыз.");
-    }
+user=u;
 
-  })
+profile=check(
+await db.from('profiles')
+.select('id,full_name,role')
+.eq('id',u.id)
+.single()
 );
 
-// ЖЕКЕ КАБИНЕТ
+if(profile.role==='teacher'){
 
-async function openDashboard(user) {
+view('teacher');
 
-  hideAll();
+$('tn').textContent=
+'Қош келдіңіз, '+profile.full_name;
 
-  currentUser = null;
-  currentProfile = null;
+await classes();
 
-  const { data: profile, error } = await db
-    .from("profiles")
-    .select("id, full_name, role")
-    .eq("id", user.id)
-    .single();
-
-  if (error) {
-    showLogin();
-    throw error;
-  }
-
-  currentUser = user;
-  currentProfile = profile;
-
-  if (profile.role === "teacher") {
-
-    el("teacherName").textContent =
-      "Қош келдіңіз, " + profile.full_name + "!";
-
-    el("teacherSection").classList.remove("hidden");
-    message("");
-    await loadClasses();
-
-  } else if (profile.role === "student") {
-
-    el("studentName").textContent =
-      "Қош келдіңіз, " + profile.full_name + "!";
-
-    el("studentSection").classList.remove("hidden");
-    message("");
-    await loadStudentClasses();
-
-  } else {
-    showLogin();
-    message("Бұл рөлдің кабинеті әзірленуде.", true);
-  }
-
-}
-
-// СЫНЫП АШУ
-
-el("classForm").addEventListener("submit", event =>
-  runForm(event, async () => {
-
-    if (!currentUser ||
-        currentProfile?.role !== "teacher") {
-      throw new Error("Мұғалім рұқсаты қажет");
-    }
-
-    const name = el("className").value.trim();
-
-    if (!name) {
-      throw new Error("Сынып атауын енгізіңіз");
-    }
-
-    const { error } = await db
-      .from("classes")
-      .insert({
-        name: name,
-        teacher_id: currentUser.id
-      });
-
-    if (error) throw error;
-
-    el("className").value = "";
-    await loadClasses();
-    message("Сынып сәтті қосылды!");
-
-  })
+opts(
+$('as'),
+check(
+await db.from('subjects')
+.select('id,name')
+.order('name')
+)
 );
 
-// МҰҒАЛІМНІҢ СЫНЫПТАРЫ
+await assessments();
 
-async function loadClasses() {
+}else if(profile.role==='student'){
 
-  const list = el("classList");
-  list.textContent = "Жүктелуде...";
+view('student');
 
-  const { data, error } = await db
-    .from("classes")
-    .select("id, name, join_code")
-    .eq("teacher_id", currentUser.id)
-    .order("created_at", { ascending: false });
+$('sn').textContent=
+'Қош келдіңіз, '+profile.full_name;
 
-  if (error) {
-    list.textContent = "Сыныптарды жүктеу мүмкін болмады.";
-    throw error;
-  }
+await joined();
 
-  list.textContent = "";
+}else{
 
-  if (!data.length) {
-    list.textContent = "Әзірге сыныптар жоқ.";
-    return;
-  }
+view('login');
 
-  for (const item of data) {
-
-    const div = document.createElement("div");
-    div.className = "class-item";
-
-    const title = document.createElement("h3");
-    title.textContent = item.name;
-
-    const countText = document.createElement("p");
-    countText.textContent = "Оқушылар саны жүктелуде...";
-
-    const label = document.createElement("p");
-    label.textContent = "Сыныпқа қосылу коды:";
-
-    const code = document.createElement("div");
-    code.className = "class-code";
-    code.textContent = item.join_code;
-
-    const copy = document.createElement("button");
-    copy.textContent = "Кодты көшіру";
-
-    copy.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(item.join_code);
-        message("Сынып коды көшірілді!");
-      } catch {
-        message("Кодты қолмен көшіріңіз.", true);
-      }
-    };
-
-    div.append(title, countText, label, code, copy);
-    list.appendChild(div);
-
-    const { count, error: countError } = await db
-      .from("class_members")
-      .select("*", { count: "exact", head: true })
-      .eq("class_id", item.id);
-
-    countText.textContent = countError
-      ? "Оқушылар санын жүктеу мүмкін болмады"
-      : "Оқушылар саны: " + count;
-
-  }
+throw Error('Рөл қолжетімсіз');
 
 }
 
-// ОҚУШЫНЫҢ КОД АРҚЫЛЫ ҚОСЫЛУЫ
+msg('');
 
-el("joinForm").addEventListener("submit", event =>
-  runForm(event, async () => {
+}
 
-    if (currentProfile?.role !== "student") {
-      throw new Error("Оқушы рұқсаты қажет");
-    }
+$('regopen').onclick=()=>view('reg');
 
-    const code = el("joinCode").value.trim().toUpperCase();
+$('back').onclick=()=>view('login');
 
-    if (!/^[A-F0-9]{12}$/.test(code)) {
-      throw new Error("12 таңбалы дұрыс кодты енгізіңіз");
-    }
+form('lf',async()=>{
 
-    const { data, error } = await db.rpc("join_class", {
-      p_code: code
-    });
-
-    if (error) throw error;
-
-    el("joinCode").value = "";
-
-    await loadStudentClasses();
-
-    message(data + " сыныбына сәтті қосылдыңыз!");
-
-  })
+const d=check(
+await db.auth.signInWithPassword({
+email:$('email').value.trim(),
+password:$('pw').value
+})
 );
 
-// ОҚУШЫНЫҢ СЫНЫПТАРЫ
+$('pw').value='';
 
-async function loadStudentClasses() {
+await dashboard(d.user);
 
-  const list = el("studentClasses");
-  list.textContent = "Жүктелуде...";
+});
 
-  const { data, error } =
-    await db.rpc("my_joined_classes");
+form('rf',async()=>{
 
-  if (error) {
-    list.textContent = "Сыныптарды жүктеу мүмкін болмады.";
-    throw error;
-  }
+const d=check(
+await db.auth.signUp({
+email:$('re').value.trim(),
+password:$('rp').value,
+options:{
+data:{
+full_name:$('rn').value.trim()
+},
+emailRedirectTo:
+location.origin+location.pathname
+}
+})
+);
 
-  list.textContent = "";
+$('rp').value='';
 
-  if (!data || !data.length) {
-    list.textContent = "Сіз әлі ешбір сыныпқа қосылмадыңыз.";
-    return;
-  }
+if(d.session){
 
-  data.forEach(item => {
+await dashboard(d.user);
 
-    const div = document.createElement("div");
-    div.className = "class-item";
-    div.textContent = item.name;
+}else{
 
-    list.appendChild(div);
+view('login');
 
-  });
+msg('Поштаңызды растаңыз');
 
 }
 
-// АККАУНТТАН ШЫҒУ
+});
 
-async function logout() {
+$('logout').onclick=async()=>{
 
-  const { error } = await db.auth.signOut();
+try{
 
-  if (error) {
-    message(error.message, true);
-    return;
-  }
+check(await db.auth.signOut());
 
-  currentUser = null;
-  currentProfile = null;
+location.reload();
 
-  el("classList").textContent = "";
-  el("studentClasses").textContent = "";
-  el("teacherName").textContent = "";
-  el("studentName").textContent = "";
+}catch(e){
 
-  showLogin();
+msg(e.message,true);
 
 }
 
-// СЕССИЯНЫ ТЕКСЕРУ
+};
 
-async function init() {
+async function classes(){
 
-  try {
+const rows=check(
+await db.from('classes')
+.select('id,name,join_code')
+.eq('teacher_id',user.id)
+);
 
-    const { data, error } = await db.auth.getSession();
+opts($('ac'),rows);
 
-    if (error) throw error;
+$('cl').replaceChildren();
 
-    if (data.session) {
-      await openDashboard(data.session.user);
-    } else {
-      showLogin();
-    }
+for(const r of rows){
 
-  } catch (error) {
-    showLogin();
-    message(error.message, true);
-  }
+const c=item(
+$('cl'),
+r.name+'\nКод: '+r.join_code
+);
+
+const b=node(
+'button',
+'Кодты көшіру',
+c
+);
+
+b.onclick=async()=>{
+
+try{
+
+await navigator.clipboard.writeText(
+r.join_code
+);
+
+msg('Көшірілді');
+
+}catch{
+
+msg('Кодты қолмен көшіріңіз',true);
 
 }
 
-init();
+};
+
+const count=await db
+.from('class_members')
+.select('*',{count:'exact',head:true})
+.eq('class_id',r.id);
+
+node(
+'p',
+count.error
+?'Санын алу мүмкін емес'
+:'Оқушылар саны: '+count.count,
+c
+);
+
+}
+
+}
+
+form('cf',async()=>{
+
+check(
+await db.from('classes').insert({
+name:$('cn').value.trim(),
+teacher_id:user.id
+})
+);
+
+$('cn').value='';
+
+await classes();
+
+msg('Сынып қосылды');
+
+});
+
+async function joined(){
+
+$('sc').replaceChildren();
+
+for(const r of check(
+await db.rpc('my_joined_classes')
+)){
+
+item($('sc'),r.name);
+
+}
+
+}
+
+form('jf',async()=>{
+
+const n=check(
+await db.rpc('join_class',{
+p_code:$('jc').value.trim().toUpperCase()
+})
+);
+
+await joined();
+
+$('jc').value='';
+
+msg(n+' сыныбына қосылдыңыз');
+
+});
+
+function total(){
+
+$('total').textContent=
+'Жалпы балл: '+
+[...$('qs').children].reduce(
+(s,q)=>s+(
+Number(q.querySelector('.points').value)||0
+),0
+);
+
+}
+
+function addQuestion(){
+
+const q=item($('qs'),'');
+
+q.innerHTML=`
+<label>Тапсырма түрі
+<select class="kind"></select>
+</label>
+
+<label>Сұрақ
+<textarea class="question" required></textarea>
+</label>
+
+<div class="extra"></div>
+
+<label>Дескриптор
+<textarea class="desc"></textarea>
+</label>
+
+<label>Балл
+<input class="points" type="number"
+min="0.5" step="0.5" value="1" required>
+</label>
+
+<button type="button" class="danger remove">
+Тапсырманы алып тастау
+</button>
+`;
+
+const k=q.querySelector('.kind');
+
+opts(
+k,
+Object.entries(types).map(
+([id,name])=>({id,name})
+)
+);
+
+function extra(){
+
+const x=q.querySelector('.extra');
+
+x.replaceChildren();
+
+if(['single','multiple'].includes(k.value)){
+
+for(let i=0;i<4;i++){
+
+const l=node(
+'label',
+'Жауап '+(i+1),
+x
+);
+
+const c=document.createElement('input');
+
+c.type=k.value==='single'
+?'radio'
+:'checkbox';
+
+c.name='correct-'+q.dataset.key;
+
+c.className='correct';
+
+l.append(c);
+
+const t=document.createElement('input');
+
+t.className='option';
+
+t.required=true;
+
+l.append(t);
+
+}
+
+}else if(k.value==='matching'){
+
+for(let i=0;i<3;i++){
+
+for(const side of ['left','right']){
+
+const l=node(
+'label',
+(side==='left'
+?'Сол жақ '
+:'Оң жақ ')+(i+1),
+x
+);
+
+const t=document.createElement('input');
+
+t.className=side;
+
+t.required=true;
+
+l.append(t);
+
+}
+
+}
+
+}else{
+
+const l=node(
+'label',
+'Үлгі жауап / бағалау нұсқаулығы',
+x
+);
+
+const t=document.createElement('textarea');
+
+t.className='model';
+
+l.append(t);
+
+}
+
+}
+
+q.dataset.key=crypto.randomUUID();
+
+k.onchange=extra;
+
+extra();
+
+q.querySelector('.points').oninput=total;
+
+q.querySelector('.remove').onclick=()=>{
+
+q.remove();
+
+total();
+
+};
+
+total();
+
+}
+
+$('addq').onclick=addQuestion;
+
+addQuestion();
+
+function collect(){
+
+return [...$('qs').children].map((q,i)=>{
+
+const kind=q.querySelector('.kind').value;
+
+let options=null;
+
+let correct_answer=null;
+
+if(['single','multiple'].includes(kind)){
+
+options=[
+...q.querySelectorAll('.option')
+].map(x=>x.value.trim());
+
+correct_answer=[
+...q.querySelectorAll('.correct')
+].flatMap((x,j)=>x.checked?[j]:[]);
+
+if(options.some(x=>!x)||!correct_answer.length){
+
+throw Error(
+'Жауаптарды толтырып, дұрысын белгілеңіз: '+(i+1)
+);
+
+}
+
+}else if(kind==='matching'){
+
+const l=[
+...q.querySelectorAll('.left')
+].map(x=>x.value.trim());
+
+const r=[
+...q.querySelectorAll('.right')
+].map(x=>x.value.trim());
+
+if([...l,...r].some(x=>!x)){
+
+throw Error(
+'Сәйкестендіру жұптарын толтырыңыз'
+);
+
+}
+
+options={left:l,right:r};
+
+correct_answer=l.map((_,j)=>[j,j]);
+
+}else{
+
+correct_answer=
+q.querySelector('.model').value.trim()||null;
+
+}
+
+const question_text=
+q.querySelector('.question').value.trim();
+
+const max_score=
+Number(q.querySelector('.points').value);
+
+if(!question_text||!(max_score>0)){
+
+throw Error('Сұрақ пен балды тексеріңіз');
+
+}
+
+return {
+
+question_type:kind,
+
+question_text,
+
+options,
+
+correct_answer,
+
+max_score,
+
+descriptor:
+q.querySelector('.desc').value.trim(),
+
+sort_order:i+1
+
+};
+
+});
+
+}
+
+form('af',async()=>{
+
+const questions=collect();
+
+if(!questions.length){
+
+throw Error('Кемінде бір тапсырма қосыңыз');
+
+}
+
+const a={
+
+teacher_id:user.id,
+
+class_id:$('ac').value,
+
+subject_id:$('as').value,
+
+title:$('an').value.trim(),
+
+assessment_type:$('at').value,
+
+quarter:Number($('aq').value),
+
+topic:$('topic').value.trim(),
+
+learning_objective:$('obj').value.trim(),
+
+duration_minutes:Number($('dur').value),
+
+variant:Number($('variant').value),
+
+total_score:questions.reduce(
+(s,q)=>s+q.max_score,0
+),
+
+status:'draft',
+
+visibility:'private'
+
+};
+
+if(!a.class_id||!a.subject_id||!a.title||!a.topic){
+
+throw Error(
+'Барлық негізгі өрістерді толтырыңыз'
+);
+
+}
+
+check(
+await db.rpc('save_assessment_draft',{
+p_assessment:a,
+p_questions:questions
+})
+);
+
+$('af').reset();
+
+$('qs').replaceChildren();
+
+addQuestion();
+
+await assessments();
+
+msg('БЖБ/ТЖБ сақталды!');
+
+});
+
+async function assessments(){
+
+const rows=check(
+
+await db.from('assessments')
+
+.select(
+'id,title,assessment_type,total_score,status'
+)
+
+.eq('teacher_id',user.id)
+
+.order('created_at',{ascending:false})
+
+);
+
+$('al').replaceChildren();
+
+for(const r of rows){
+
+const d=item(
+
+$('al'),
+
+r.title+' · '+
+
+(r.assessment_type==='BJB'?'БЖБ':'ТЖБ')+
+
+'\n'+r.total_score+' балл · '+
+
+(r.status==='draft'?'Жоба':r.status)
+
+);
+
+const b=node(
+
+'button',
+
+'Тапсырмаларды көру',
+
+d
+
+);
+
+b.onclick=async()=>{
+
+try{
+
+const qs=check(
+
+await db.from('questions')
+
+.select('question_text,max_score,descriptor')
+
+.eq('assessment_id',r.id)
+
+.order('sort_order')
+
+);
+
+let p=d.querySelector('.preview');
+
+if(!p){
+
+p=node('div','',d);
+
+p.className='preview';
+
+}
+
+p.textContent=qs.map(
+
+(q,i)=>(i+1)+'. '+q.question_text+
+
+' ('+q.max_score+' балл)\n'+
+
+(q.descriptor||'')
+
+).join('\n\n');
+
+}catch(e){
+
+msg(e.message,true);
+
+}
+
+};
+
+}
+
+if(!rows.length){
+
+node('p','Әзірге жұмыстар жоқ',$('al'));
+
+}
+
+}
+
+(async()=>{
+
+try{
+
+const d=check(await db.auth.getSession());
+
+if(d.session){
+
+await dashboard(d.session.user);
+
+}
+
+}catch(e){
+
+msg(e.message,true);
+
+}
+
+})();
 
 </script>
 

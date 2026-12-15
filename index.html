@@ -1700,6 +1700,304 @@ document.querySelector('footer').textContent =
 document.querySelector('footer').textContent =
   'БЖБ / ТЖБ by Mashen Madiyar · v0.6.1 Beta · 2026';
 
+// ===== v0.7 РӨЛ ТАҢДАУ ЖӘНЕ ЖАҢА ДИЗАЙН =====
+
+const roleStyle = document.createElement('style');
+
+roleStyle.textContent = `
+  body {
+    background: #eef3fa;
+    font-family: Arial, sans-serif;
+  }
+
+  #roleScreen {
+    max-width: 480px;
+    margin: 30px auto;
+    padding: 25px;
+    text-align: center;
+  }
+
+  .brandLogo {
+    background: #1746a2;
+    color: white;
+    width: 80px;
+    height: 80px;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 42px;
+    margin: 0 auto 20px;
+    box-shadow: 0 8px 24px #1746a233;
+  }
+
+  .brandTitle {
+    color: #1746a2;
+    font-size: 32px;
+    font-weight: 800;
+    margin: 8px 0;
+  }
+
+  .brandAuthor {
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 30px;
+  }
+
+  .welcomeTitle {
+    font-size: 25px;
+    color: #172554;
+    margin-bottom: 10px;
+  }
+
+  .welcomeText {
+    color: #64748b;
+    margin-bottom: 25px;
+  }
+
+  .roleCard {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: white;
+    border: 2px solid transparent;
+    border-radius: 20px;
+    padding: 22px;
+    margin: 15px 0;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    color: #172554;
+    box-shadow: 0 5px 20px #1725540d;
+    transition: 0.2s;
+    box-sizing: border-box;
+  }
+
+  .roleCard:hover {
+    border-color: #2563eb;
+    transform: translateY(-3px);
+  }
+
+  .roleIcon {
+    font-size: 38px;
+  }
+
+  .roleName {
+    font-size: 19px;
+    font-weight: bold;
+    margin-bottom: 7px;
+  }
+
+  .roleDescription {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .roleArrow {
+    margin-left: auto;
+    font-size: 25px;
+    color: #2563eb;
+  }
+
+  .roleCopyright {
+    color: #94a3b8;
+    font-size: 12px;
+    margin-top: 35px;
+  }
+
+  #roleBack {
+    background: #e2e8f0;
+    color: #1746a2;
+    margin-top: 12px;
+    border-radius: 12px;
+  }
+
+  @media (max-width: 600px) {
+    #roleScreen {
+      padding: 15px;
+      margin: 15px auto;
+    }
+
+    .roleCard {
+      padding: 18px;
+    }
+  }
+`;
+
+document.head.append(roleStyle);
+
+let selectedRole = null;
+
+const roleScreen = document.createElement('section');
+
+roleScreen.id = 'roleScreen';
+roleScreen.className = 'hidden';
+
+roleScreen.innerHTML = `
+  <div class="brandLogo">🎓</div>
+
+  <div class="brandTitle">БЖБ / ТЖБ</div>
+
+  <div class="brandAuthor">
+    by Mashen Madiyar
+  </div>
+
+  <h2 class="welcomeTitle">
+    Қош келдіңіз!
+  </h2>
+
+  <p class="welcomeText">
+    Жалғастыру үшін рөліңізді таңдаңыз
+  </p>
+
+  <button type="button" class="roleCard" id="chooseTeacher">
+    <span class="roleIcon">👨‍🏫</span>
+
+    <span>
+      <div class="roleName">Мен мұғаліммін</div>
+
+      <div class="roleDescription">
+        Тапсырма құрастыру, бағалау және жоспарлау
+      </div>
+    </span>
+
+    <span class="roleArrow">›</span>
+  </button>
+
+  <button type="button" class="roleCard" id="chooseStudent">
+    <span class="roleIcon">🎓</span>
+
+    <span>
+      <div class="roleName">Мен оқушымын</div>
+
+      <div class="roleDescription">
+        Тапсырмаларды орындау және нәтижелерді көру
+      </div>
+    </span>
+
+    <span class="roleArrow">›</span>
+  </button>
+
+  <div class="roleCopyright">
+    © 2026 Mashen Madiyar
+  </div>
+`;
+
+$('login').before(roleScreen);
+
+const roleLoginTitle = document.createElement('h2');
+
+roleLoginTitle.style.color = '#1746a2';
+roleLoginTitle.style.textAlign = 'center';
+
+$('login').prepend(roleLoginTitle);
+
+const roleBack = document.createElement('button');
+
+roleBack.id = 'roleBack';
+roleBack.type = 'button';
+roleBack.textContent = '← Рөлді қайта таңдау';
+
+$('login').append(roleBack);
+
+const previousRoleView = view;
+
+function showRoleScreen() {
+  selectedRole = null;
+
+  previousRoleView('login');
+
+  $('login').classList.add('hidden');
+  roleScreen.classList.remove('hidden');
+
+  msg('');
+}
+
+view = function(id) {
+  roleScreen.classList.add('hidden');
+  previousRoleView(id);
+};
+
+function chooseRole(role) {
+  selectedRole = role;
+
+  roleLoginTitle.textContent =
+    role === 'teacher'
+      ? 'Мұғалім кабинеті'
+      : 'Оқушы кабинеті';
+
+  view('login');
+
+  msg('');
+}
+
+$('chooseTeacher').onclick = () => {
+  chooseRole('teacher');
+};
+
+$('chooseStudent').onclick = () => {
+  chooseRole('student');
+};
+
+roleBack.onclick = showRoleScreen;
+
+form('lf', async () => {
+
+  const data = check(
+    await db.auth.signInWithPassword({
+      email: $('email').value.trim(),
+      password: $('pw').value
+    })
+  );
+
+  const actualProfile = check(
+    await db.from('profiles')
+      .select('role')
+      .eq('id', data.user.id)
+      .single()
+  );
+
+  if (
+    selectedRole &&
+    actualProfile.role !== selectedRole
+  ) {
+    await db.auth.signOut();
+
+    throw Error(
+      'Аккаунтыңыз таңдалған рөлге сәйкес келмейді.'
+    );
+  }
+
+  $('pw').value = '';
+
+  await dashboard(data.user);
+});
+
+(async () => {
+  try {
+    const sessionData = check(
+      await db.auth.getSession()
+    );
+
+    if (
+      !sessionData.session &&
+      !location.hash &&
+      !location.search
+    ) {
+      showRoleScreen();
+    }
+
+  } catch (e) {
+    msg(e.message, true);
+  }
+})();
+
+document.querySelector('footer').textContent =
+  'БЖБ / ТЖБ by Mashen Madiyar · v0.7 Beta · 2026';
+
+// ===== v0.7 КОДЫНЫҢ СОҢЫ =====
+
 </script>
 
 </body>

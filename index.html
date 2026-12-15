@@ -934,6 +934,448 @@ msg(e.message,true);
 
 })();
 
+let examTimer = null;
+
+function actionButton(parent, title, fn) {
+  const b = node('button', title, parent);
+  b.type = 'button';
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await fn();
+    } catch(e) {
+      msg(e.message, true);
+    } finally {
+      b.disabled = false;
+    }
+  };
+  return b;
+}
+
+function formatDate(value) {
+  return new Date(value).toLocaleString('kk-KZ');
+}
+
+// МҰҒАЛІМНІҢ ТАПСЫРМАЛАРЫ
+
+assessments = async function() {
+  const rows = check(await db
+    .from('assessments')
+    .select('id,title,assessment_type,total_score,status,deadline')
+    .eq('teacher_id', user.id)
+    .order('created_at', {ascending:false}));
+
+  $('al').replaceChildren();
+
+  for (const r of rows) {
+    const d = item($('al'),
+      r.title + '\n' +
+      (r.assessment_type === 'BJB' ? 'БЖБ' : 'ТЖБ') +
+      ' · ' + r.total_score + ' балл\n' +
+      (r.status === 'draft' ? 'Жоба' :
+       r.status === 'published' ? 'Жарияланды' : 'Архив'));
+
+    actionButton(d, 'Тапсырмаларды көру', async () => {
+      const qs = check(await db
+        .from('questions')
+        .select('question_text,max_score,descriptor')
+        .eq('assessment_id', r.id)
+        .order('sort_order'));
+
+      let p = d.querySelector('.preview');
+      if (!p) {
+        p = node('div', '', d);
+        p.className = 'preview';
+      }
+
+      p.textContent = qs.map((q,i) =>
+        (i+1) + '. ' + q.question_text +
+        ' (' + q.max_score + ' балл)\n' +
+        (q.descriptor || '')
+      ).join('\n\n');
+    });
+
+    if (r.status === 'draft') {
+      node('label', 'Орындаудың соңғы мерзімі', d);
+
+      const deadline = document.createElement('input');
+      deadline.type = 'datetime-local';
+      d.append(deadline);
+
+      actionButton(d, 'Оқушыларға жариялау', async () => {
+        if (!deadline.value) {
+          throw Error('Мерзімді таңдаңыз');
+        }
+
+        if (!confirm('Тапсырманы жариялайсыз ба?')) return;
+
+        check(await db.rpc('publish_assessment', {
+          p_id: r.id,
+          p_deadline: new Date(deadline.value).toISOString()
+        }));
+
+        await assessments();
+        msg('Тапсырма жарияланды!');
+      });
+    }
+
+    if (r.status === 'published') {
+      node('p', 'Мерзімі: ' + formatDate(r.deadline), d);
+
+      actionButton(d, 'Оқушылардың нәтижелері', async () => {
+        await showTeacherResults(r.id, d);
+      });
+    }
+  }
+
+  if (!rows.length) {
+    node('p', 'Әзірге тапсырмалар жоқ', $('al'));
+  }
+};
+
+// МҰҒАЛІМНІҢ НӘТИЖЕЛЕРІ
+
+async function showTeacherResults(id, parent) {
+  let panel = parent.querySelector('.results-panel');
+
+  if (!panel) {
+    panel = node('div', '', parent);
+    panel.className = 'results-panel';
+  }
+
+  panel.replaceChildren();
+
+  const rows = check(await db.rpc('teacher_results', {
+    p_assessment_id: id
+  }));
+
+  if (!rows.length) {
+    node('p', 'Әзірге тапсырған оқушы жоқ', panel);
+  }
+
+  for (const r of rows) {
+    const d = item(panel,
+      r.student_name + '\n' +
+      r.total_score + ' / ' + r.max_score + ' балл\n' +
+      (r.teacher_approved ? 'Бекітілді' :
+       r.status === 'pending_review' ?
+       'Тексеру қажет' : 'Бекіту қажет'));
+
+    actionButton(d, 'Жауаптарды тексеру', async () => {
+      await reviewSubmission(r, d, id, parent);
+    });
+  }
+}
+
+async function reviewSubmission(r, parent, assessmentId, root) {
+  let panel = parent.querySelector('.review-panel');
+
+  if (!panel) {
+    panel = node('div', '', parent);
+    panel.className = 'review-panel';
+  }
+
+  panel.replaceChildren();
+
+  const rows = check(await db.rpc('teacher_review', {
+    p_submission_id: r.submission_id
+  }));
+
+  for (const q of rows) {
+    const d = item(panel,
+      q.question_text +
+      '\nОқушы жауабы: ' +
+      JSON.stringify(q.student_answer) +
+      '\nДұрыс жауап: ' +
+      JSON.stringify(q.correct_answer) +
+      '\nНұсқалар: ' +
+      JSON.stringify(q.options) +
+      '\nДескриптор: ' +
+      (q.descriptor || 'Жоқ'));
+
+    node('p', 'Максималды балл: ' + q.max_score, d);
+
+    const score = document.createElement('input');
+    score.type = 'number';
+    score.min = '0';
+    score.max = q.max_score;
+    score.step = '0.5';
+    score.value = q.score ?? '';
+    score.disabled = r.teacher_approved;
+    d.append(score);
+
+    const comment = document.createElement('textarea');
+    comment.placeholder = 'Мұғалімнің пікірі';
+    comment.value = q.teacher_comment || '';
+    comment.disabled = r.teacher_approved;
+    d.append(comment);
+
+    if (!r.teacher_approved) {
+      actionButton(d, 'Балды сақтау', async () => {
+        if (score.value === '') {
+          throw Error('Балл енгізіңіз');
+        }
+
+        check(await db.rpc('grade_answer', {
+          p_answer_id: q.answer_id,
+          p_score: Number(score.value),
+          p_comment: comment.value
+        }));
+
+        msg('Балл сақталды!');
+      });
+    }
+  }
+
+  if (!r.teacher_approved) {
+    actionButton(panel, 'Қорытынды балды бекіту', async () => {
+      if (!confirm('Қорытынды балды бекітесіз бе?')) return;
+
+      check(await db.rpc('approve_result', {
+        p_submission_id: r.submission_id
+      }));
+
+      await showTeacherResults(assessmentId, root);
+      msg('Қорытынды балл бекітілді!');
+    });
+  }
+}
+
+// ОҚУШЫ КАБИНЕТІ
+
+const studentTasks = document.createElement('section');
+studentTasks.id = 'studentTasks';
+$('student').append(studentTasks);
+
+const studentScores = document.createElement('section');
+studentScores.id = 'studentScores';
+$('student').append(studentScores);
+
+const examPanel = document.createElement('section');
+examPanel.id = 'examPanel';
+examPanel.className = 'hidden';
+$('student').append(examPanel);
+
+const oldJoined = joined;
+
+joined = async function() {
+  await oldJoined();
+  await loadStudentTasks();
+  await loadStudentScores();
+};
+
+async function loadStudentTasks() {
+  studentTasks.replaceChildren();
+  node('h2', 'Қолжетімді БЖБ / ТЖБ', studentTasks);
+
+  const rows = check(await db.rpc('student_assessments'));
+
+  if (!rows.length) {
+    node('p', 'Әзірге жаңа тапсырмалар жоқ', studentTasks);
+  }
+
+  for (const r of rows) {
+    const d = item(studentTasks,
+      r.title + '\n' +
+      r.subject_name + ' · ' + r.class_name +
+      '\n' + r.duration_minutes + ' минут' +
+      ' · ' + r.total_score + ' балл' +
+      '\nМерзімі: ' + formatDate(r.deadline));
+
+    actionButton(d, 'Тапсырманы бастау', async () => {
+      if (examTimer !== null) {
+        throw Error('Алдымен ағымдағы тапсырманы аяқтаңыз');
+      }
+
+      if (!confirm('Тапсырманы бастауға дайынсыз ба?')) return;
+
+      await startExam(r);
+    });
+  }
+}
+
+// ТАПСЫРМАНЫ ОРЫНДАУ
+
+async function startExam(r) {
+  const attempt = check(await db.rpc('start_assessment', {
+    p_assessment_id: r.id
+  }));
+
+  const questions = check(await db.rpc('student_questions', {
+    p_assessment_id: r.id
+  }));
+
+  if (!questions.length) {
+    throw Error('Сұрақтар қолжетімсіз');
+  }
+
+  examPanel.replaceChildren();
+  examPanel.classList.remove('hidden');
+  studentTasks.classList.add('hidden');
+
+  node('h2', r.title, examPanel);
+
+  const timer = node('h2', '', examPanel);
+  timer.style.color = '#b83232';
+
+  const answers = {};
+  const started = performance.now();
+
+  const remainingAtStart =
+    new Date(attempt.expires_at).getTime() -
+    new Date(attempt.server_time).getTime();
+
+  for (const q of questions) {
+    const d = item(examPanel,
+      q.sort_order + '. ' + q.question_text +
+      '\n' + q.max_score + ' балл');
+
+    if (['single','multiple'].includes(q.question_type)) {
+      answers[q.id] = [];
+
+      (q.options || []).forEach((option, i) => {
+        const label = node('label', '', d);
+        const input = document.createElement('input');
+
+        input.type = q.question_type === 'single' ?
+          'radio' : 'checkbox';
+
+        input.name = 'exam-' + q.id;
+        input.style.width = 'auto';
+        input.value = i;
+
+        label.append(input);
+        label.append(document.createTextNode(' ' + option));
+
+        input.onchange = () => {
+          answers[q.id] = [...d.querySelectorAll('input:checked')]
+            .map(x => Number(x.value));
+        };
+      });
+
+    } else if (q.question_type === 'matching') {
+      answers[q.id] = {};
+
+      (q.options?.left || []).forEach((left, i) => {
+        const label = node('label', left, d);
+        const select = document.createElement('select');
+
+        const empty = node('option', 'Жауапты таңдаңыз', select);
+        empty.value = '';
+
+        (q.options?.right || []).forEach(right => {
+          const o = node('option', right, select);
+          o.value = right;
+        });
+
+        select.onchange = () => {
+          answers[q.id][i] = select.value;
+        };
+
+        label.append(select);
+      });
+
+    } else if (q.question_type === 'file') {
+      node('p',
+        'Файл жүктеу әзірге қолжетімсіз. ' +
+        'Бұл тапсырма түрін сынақта қолданбаңыз.', d);
+
+    } else {
+      const t = document.createElement('textarea');
+      t.placeholder = 'Жауабыңызды жазыңыз';
+      d.append(t);
+
+      t.oninput = () => {
+        answers[q.id] = t.value;
+      };
+    }
+  }
+
+  const submit = actionButton(
+    examPanel,
+    'Тапсырманы аяқтау',
+    async () => {
+      if (!confirm('Жауаптарды жібересіз бе?')) return;
+
+      check(await db.rpc('submit_assessment', {
+        p_submission_id: attempt.submission_id,
+        p_answers: answers
+      }));
+
+      clearInterval(examTimer);
+      examTimer = null;
+
+      examPanel.replaceChildren();
+      examPanel.classList.add('hidden');
+      studentTasks.classList.remove('hidden');
+
+      await loadStudentTasks();
+      await loadStudentScores();
+
+      msg('Жауаптарыңыз қабылданды!');
+    }
+  );
+
+  function tick() {
+    const seconds = Math.max(0, Math.ceil(
+      (remainingAtStart -
+      (performance.now() - started)) / 1000
+    ));
+
+    const minutes = Math.floor(seconds / 60);
+
+    timer.textContent = 'Қалған уақыт: ' +
+      String(minutes).padStart(2,'0') + ':' +
+      String(seconds % 60).padStart(2,'0');
+
+    if (seconds === 0) {
+      clearInterval(examTimer);
+      examTimer = null;
+      submit.disabled = true;
+
+      examPanel.querySelectorAll('input,textarea,select,button')
+        .forEach(el => el.disabled = true);
+
+      actionButton(examPanel, 'Кабинетке қайту', async () => {
+        examPanel.replaceChildren();
+        examPanel.classList.add('hidden');
+        studentTasks.classList.remove('hidden');
+        await loadStudentTasks();
+      });
+
+      msg('Уақыт аяқталды. Жіберілмеген жауаптар сақталмады.', true);
+    }
+  }
+
+  examTimer = setInterval(tick, 250);
+  tick();
+  examPanel.scrollIntoView({behavior:'smooth'});
+}
+
+// ОҚУШЫНЫҢ БЕКІТІЛГЕН БАЛДАРЫ
+
+async function loadStudentScores() {
+  studentScores.replaceChildren();
+  node('h2', 'Менің нәтижелерім', studentScores);
+
+  const rows = check(await db.rpc('student_results'));
+
+  if (!rows.length) {
+    node('p', 'Әзірге бекітілген нәтиже жоқ', studentScores);
+  }
+
+  for (const r of rows) {
+    item(studentScores,
+      r.title + '\n' +
+      r.subject_name + '\n' +
+      r.total_score + ' / ' + r.max_score +
+      ' балл\nМұғалім бекітті');
+  }
+}
+
+document.querySelector('footer').textContent =
+  'БЖБ / ТЖБ by Mashen Madiyar · v0.5 Beta · 2026';
+
 </script>
 
 </body>

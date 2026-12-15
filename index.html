@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>БЖБ / ТЖБ by Mashen Madiyar</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #18324d;
+}
+header {
+  background: #123b68;
+  color: white;
+  padding: 28px 20px;
+  text-align: center;
+}
+header h1 { margin: 0 0 10px; }
+main {
+  max-width: 850px;
+  margin: 35px auto;
+  padding: 20px;
+}
+.card {
+  background: white;
+  padding: 25px;
+  border-radius: 15px;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 15px #0000000c;
+}
+h2 { color: #1764a0; }
+.roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+button {
+  background: #1764a0;
+  color: white;
+  border: 0;
+  border-radius: 9px;
+  padding: 14px;
+  cursor: pointer;
+  font-size: 16px;
+  width: 100%;
+}
+button:hover { background: #0e4777; }
+footer {
+  text-align: center;
+  color: #718096;
+  padding: 25px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>БЖБ / ТЖБ</h1>
+  <p>by Mashen Madiyar</p>
+  <p>Онлайн бағалау платформасы</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Қош келдіңіз!</h2>
+    <p>Білімді бағалаудың жаңа мүмкіндігі.</p>
+    <p>Мұғалім тапсырма береді, оқушы онлайн орындайды.</p>
+  </section>
+
+  <section class="card">
+    <h2>Жүйеге кіру</h2>
+    <div class="roles">
+      <button onclick="alert('Мұғалім кабинеті әзірленуде!')">
+        Мұғалім
+      </button>
+      <button onclick="alert('Оқушы кабинеті әзірленуде!')">
+        Оқушы
+      </button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Біздің мүмкіндіктер</h2>
+    <p>✓ БЖБ және ТЖБ тапсыру</p>
+    <p>✓ Онлайн тестілеу</p>
+    <p>✓ Жазбаша тапсырмалар</p>
+    <p>✓ Автоматты бағалау</p>
+    <p>✓ Нәтижелерді бақылау</p>
+  </section>
+</main>
+
+<footer>
+  © 2026 БЖБ / ТЖБ by Mashen Madiyar
+</footer>
+
+</body>
+</html>

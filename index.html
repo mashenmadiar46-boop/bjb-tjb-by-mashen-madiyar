@@ -1376,6 +1376,119 @@ async function loadStudentScores() {
 document.querySelector('footer').textContent =
   'БЖБ / ТЖБ by Mashen Madiyar · v0.5 Beta · 2026';
 
+// ҚҰПИЯСӨЗДІ ҚАЛПЫНА КЕЛТІРУ — v0.5.1
+
+const recoveryUrl =
+  'https://mashenmadiar46-boop.github.io/bjb-tjb-by-mashen-madiyar/';
+
+const forgotButton = node(
+  'button',
+  'Құпиясөзді ұмыттыңыз ба?',
+  $('login')
+);
+
+forgotButton.type = 'button';
+forgotButton.className = 'secondary';
+
+forgotButton.onclick = async () => {
+  const email = prompt(
+    'Электрондық поштаңызды енгізіңіз:',
+    $('email').value
+  );
+
+  if (!email || !email.trim()) return;
+
+  forgotButton.disabled = true;
+
+  try {
+    check(await db.auth.resetPasswordForEmail(
+      email.trim(),
+      { redirectTo: recoveryUrl }
+    ));
+
+    msg('Поштаңызды тексеріңіз. Қалпына келтіру хаты жіберілді.');
+
+  } catch(e) {
+    msg(e.message, true);
+  } finally {
+    forgotButton.disabled = false;
+  }
+};
+
+let recoveryActive = false;
+
+function showPasswordRecovery() {
+  if (recoveryActive) return;
+  recoveryActive = true;
+
+  if (examTimer !== null) {
+    clearInterval(examTimer);
+    examTimer = null;
+  }
+
+  for (const id of ['login','reg','teacher','student','logout']) {
+    $(id).classList.add('hidden');
+  }
+
+  const panel = document.createElement('section');
+  document.querySelector('main').append(panel);
+
+  node('h2', 'Жаңа құпиясөз орнату', panel);
+
+  const password = document.createElement('input');
+  password.type = 'password';
+  password.placeholder = 'Жаңа құпиясөз';
+  password.autocomplete = 'new-password';
+  panel.append(password);
+
+  const repeat = document.createElement('input');
+  repeat.type = 'password';
+  repeat.placeholder = 'Құпиясөзді қайталаңыз';
+  repeat.autocomplete = 'new-password';
+  panel.append(repeat);
+
+  actionButton(panel, 'Жаңа құпиясөзді сақтау', async () => {
+
+    if (password.value.length < 12) {
+      throw Error('Кемінде 12 таңба енгізіңіз');
+    }
+
+    if (password.value !== repeat.value) {
+      throw Error('Құпиясөздер сәйкес келмейді');
+    }
+
+    check(await db.auth.updateUser({
+      password: password.value
+    }));
+
+    password.value = '';
+    repeat.value = '';
+
+    check(await db.auth.signOut());
+
+    alert('Құпиясөз сәтті жаңартылды!');
+
+    location.replace(recoveryUrl);
+  });
+}
+
+const previousView = view;
+
+view = function(id) {
+  if (!recoveryActive) {
+    previousView(id);
+  }
+};
+
+db.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    showPasswordRecovery();
+  }
+});
+
+document.querySelector('footer').textContent =
+  'БЖБ / ТЖБ by Mashen Madiyar · v0.5.1 Beta · 2026';
+
 </script>
 
 </body>

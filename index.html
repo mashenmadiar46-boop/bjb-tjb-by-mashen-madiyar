@@ -1489,6 +1489,121 @@ db.auth.onAuthStateChange((event) => {
 document.querySelector('footer').textContent =
   'БЖБ / ТЖБ by Mashen Madiyar · v0.5.1 Beta · 2026';
 
+// АЯҚТАЛҒАН ТАПСЫРМАЛАР — v0.6
+
+const completedPanel = document.createElement('section');
+completedPanel.id = 'completedPanel';
+
+studentScores.before(completedPanel);
+
+// Ескі "Әзірленуде" жазуын алып тастау
+
+for (const h of $('student').querySelectorAll('h3')) {
+  if (h.textContent.trim() === 'Менің тапсырмаларым') {
+    const next = h.nextSibling;
+
+    if (
+      next &&
+      next.nodeType === 3 &&
+      next.textContent.includes('Әзірленуде')
+    ) {
+      next.remove();
+    }
+
+    h.remove();
+  }
+}
+
+// Аяқталған жұмыстарды көрсету
+
+async function loadCompletedTasks() {
+
+  completedPanel.replaceChildren();
+
+  node('h2', 'Аяқталған тапсырмалар', completedPanel);
+
+  const rows = check(await db.rpc('student_completed'));
+
+  if (!rows.length) {
+    node(
+      'p',
+      'Әзірге аяқталған тапсырмалар жоқ',
+      completedPanel
+    );
+  }
+
+  for (const r of rows) {
+
+    const d = item(
+      completedPanel,
+      r.title + '\n' +
+      (r.subject_name || '') + ' · ' +
+      r.class_name
+    );
+
+    if (r.teacher_approved) {
+
+      const score = node(
+        'h3',
+        r.total_score + ' / ' +
+        r.max_score + ' балл',
+        d
+      );
+
+      score.style.color = '#16803c';
+
+      node('p', '✓ Мұғалім бекітті', d);
+
+    } else if (r.status === 'expired') {
+
+      const status = node(
+        'p',
+        'Орындау уақыты аяқталды',
+        d
+      );
+
+      status.style.color = '#b83232';
+
+    } else {
+
+      const status = node(
+        'p',
+        'Мұғалімнің тексеруінде',
+        d
+      );
+
+      status.style.color = '#b7791f';
+
+    }
+
+    if (r.submitted_at) {
+      node(
+        'p',
+        'Тапсырған уақыты: ' +
+        formatDate(r.submitted_at),
+        d
+      );
+    }
+  }
+}
+
+// Оқушының нәтижелерін бірге жаңарту
+
+const previousLoadScores = loadStudentScores;
+
+loadStudentScores = async function() {
+
+  await previousLoadScores();
+
+  await loadCompletedTasks();
+
+};
+
+// Сайт нұсқасын жаңарту
+
+document.querySelector('footer').textContent =
+  'БЖБ / ТЖБ by Mashen Madiyar · v0.6 Beta · 2026';
+
 </script>
 
 </body>

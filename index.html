@@ -1218,7 +1218,22 @@ async function startExam(r) {
   const timer = node('h2', '', examPanel);
   timer.style.color = '#b83232';
 
-  const answers = {};
+  
+const progress = check(await db.rpc(
+  'load_exam_progress',
+  { p_submission_id: attempt.submission_id }
+));
+
+const answers = progress?.answers || {};
+
+const saveStatus = node(
+  'p',
+  'Автоматты сақтау қосылды',
+  examPanel
+);
+
+saveStatus.style.color = '#16803c';
+
   const started = performance.now();
 
   const remainingAtStart =
@@ -1347,7 +1362,85 @@ async function startExam(r) {
     }
   }
 
-  examTimer = setInterval(tick, 250);
+  
+// Сақталған жауаптарды экранға шығару
+
+questions.forEach((q, i) => {
+  const d = examPanel.querySelectorAll('.item')[i];
+  if (!d) return;
+
+  const saved = progress?.answers?.[q.id];
+
+  if (['single', 'multiple'].includes(q.question_type)) {
+    answers[q.id] = Array.isArray(saved) ? saved : [];
+
+    d.querySelectorAll('input').forEach(input => {
+      input.checked = answers[q.id].includes(
+        Number(input.value)
+      );
+    });
+
+  } else if (q.question_type === 'matching') {
+    answers[q.id] = saved || {};
+
+    d.querySelectorAll('select').forEach((select, j) => {
+      select.value = answers[q.id][j] || '';
+    });
+
+  } else {
+    const textarea = d.querySelector('textarea');
+
+    if (textarea && typeof saved === 'string') {
+      textarea.value = saved;
+      answers[q.id] = saved;
+    }
+  }
+});
+
+// Әр 5 секунд сайын жауаптарды сақтау
+
+let saving = false;
+
+const autoSave = setInterval(async () => {
+
+  if (examTimer === null || !saveStatus.isConnected) {
+    clearInterval(autoSave);
+    return;
+  }
+
+  if (saving) return;
+
+  saving = true;
+
+  try {
+
+    const savedAt = check(await db.rpc(
+      'save_exam_progress',
+      {
+        p_submission_id: attempt.submission_id,
+        p_answers: answers
+      }
+    ));
+
+    saveStatus.textContent =
+      '✓ Жауаптар сақталды: ' +
+      new Date(savedAt).toLocaleTimeString();
+
+    saveStatus.style.color = '#16803c';
+
+  } catch(e) {
+
+    saveStatus.textContent =
+      'Жауаптар сақталмады. Байланысты тексеріңіз.';
+
+    saveStatus.style.color = '#b83232';
+
+  } finally {
+    saving = false;
+  }
+
+}, 5000);
+
   tick();
   examPanel.scrollIntoView({behavior:'smooth'});
 }
@@ -1603,6 +1696,9 @@ loadStudentScores = async function() {
 
 document.querySelector('footer').textContent =
   'БЖБ / ТЖБ by Mashen Madiyar · v0.6 Beta · 2026';
+
+document.querySelector('footer').textContent =
+  'БЖБ / ТЖБ by Mashen Madiyar · v0.6.1 Beta · 2026';
 
 </script>
 

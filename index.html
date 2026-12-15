@@ -3043,6 +3043,231 @@ db.auth.onAuthStateChange((event) => {
 
 // ===== SUPER ADMIN ӨТІНІШТЕР КОДЫНЫҢ СОҢЫ =====
 
+// ===== v0.7.3 ҚАЙТА ӨТІНІШ ЖІБЕРУ =====
+
+const retryRequestButton =
+  document.createElement('button');
+
+retryRequestButton.type = 'button';
+
+retryRequestButton.id = 'retryRequestButton';
+
+retryRequestButton.textContent =
+  '🔄 Қайта өтініш жіберу';
+
+retryRequestButton.style.background = '#2563eb';
+
+retryRequestButton.style.color = 'white';
+
+retryRequestButton.className = 'hidden';
+
+$('requestStatus').after(retryRequestButton);
+
+const previousTeacherRequest =
+  loadTeacherRequest;
+
+loadTeacherRequest = async function() {
+
+  retryRequestButton.classList.add('hidden');
+
+  await previousTeacherRequest();
+
+  if (!profile || profile.role !== 'student') {
+    return;
+  }
+
+  try {
+
+    const result = check(
+      await db.rpc('my_teacher_request')
+    );
+
+    if (result?.status === 'rejected') {
+
+      retryRequestButton.classList.remove(
+        'hidden'
+      );
+
+    }
+
+  } catch (e) {
+
+    msg(e.message, true);
+
+  }
+
+};
+
+retryRequestButton.onclick = () => {
+
+  requestForm.reset();
+
+  $('requestName').value =
+    profile.full_name || '';
+
+  requestForm.classList.remove('hidden');
+
+  retryRequestButton.classList.add('hidden');
+
+  requestForm.scrollIntoView({
+    behavior: 'smooth'
+  });
+
+  msg(
+    'Мәліметтеріңізді түзетіп, ' +
+    'қайта өтініш жіберіңіз.'
+  );
+
+};
+
+(async () => {
+
+  if (profile?.role === 'student') {
+
+    await loadTeacherRequest();
+
+  }
+
+})();
+
+// ===== ҚАЙТА ӨТІНІШ КОДЫНЫҢ СОҢЫ =====
+
+// ===== v0.7.3 ИНТЕРФЕЙСТІ ТҮЗЕТУ =====
+
+const registrationTitle =
+  $('reg').querySelector('h2');
+
+const previousInterfaceView = view;
+
+view = function(id) {
+
+  previousInterfaceView(id);
+
+  if (id === 'reg' && registrationTitle) {
+
+    registrationTitle.textContent =
+      selectedRole === 'teacher'
+        ? 'Мұғалімді тіркеу'
+        : 'Оқушыны тіркеу';
+
+  }
+
+};
+
+const versionFooter =
+  document.querySelector('footer');
+
+if (versionFooter) {
+
+  versionFooter.textContent =
+    'БЖБ / ТЖБ by Mashen Madiyar · v0.7.3 Beta · 2026';
+
+}
+
+// ===== ИНТЕРФЕЙСТІ ТҮЗЕТУ КОДЫНЫҢ СОҢЫ =====
+
+// ===== v0.7.3 ХАБАРЛАМА ЖҮЙЕСІ =====
+
+const notificationBox =
+  document.createElement('div');
+
+notificationBox.id = 'notificationBox';
+
+notificationBox.setAttribute('role', 'status');
+
+notificationBox.style.cssText = `
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  left: auto;
+  width: 340px;
+  max-width: calc(100% - 40px);
+  padding: 16px;
+  border-radius: 12px;
+  color: white;
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+  z-index: 99999;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  display: none;
+`;
+
+document.body.append(notificationBox);
+
+let notificationTimer = null;
+
+const previousMessage = msg;
+
+msg = function(message, isError = false) {
+
+  let text = String(message || '');
+
+  if (text.toLowerCase().includes(
+    'email rate limit exceeded'
+  )) {
+
+    text =
+      'Поштаға хат жіберу лимиті аяқталды. ' +
+      'Кейінірек қайталап көріңіз.';
+
+  } else if (text.toLowerCase().includes(
+    'invalid login credentials'
+  )) {
+
+    text = 'Пошта немесе құпиясөз қате.';
+
+  } else if (text.toLowerCase().includes(
+    'email not confirmed'
+  )) {
+
+    text = 'Алдымен электрондық поштаңызды растаңыз.';
+
+  } else if (text.toLowerCase().includes(
+    'access denied'
+  )) {
+
+    text = 'Бұл әрекетке рұқсатыңыз жоқ.';
+
+  }
+
+  previousMessage(text, isError);
+
+  clearTimeout(notificationTimer);
+
+  notificationBox.style.display = 'none';
+
+  if (!text || text === 'Жүктелуде...') {
+    return;
+  }
+
+  notificationBox.textContent =
+    (isError ? '⚠ ' : '✓ ') + text;
+
+  notificationBox.style.background =
+    isError ? '#b91c1c' : '#15803d';
+
+  notificationBox.style.display = 'block';
+
+  notificationTimer = setTimeout(() => {
+
+    notificationBox.style.display = 'none';
+
+  }, 6000);
+
+};
+
+notificationBox.onclick = () => {
+
+  clearTimeout(notificationTimer);
+
+  notificationBox.style.display = 'none';
+
+};
+
+// ===== ХАБАРЛАМА ЖҮЙЕСІНІҢ СОҢЫ =====
+
 </script>
 
 </body>

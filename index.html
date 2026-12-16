@@ -4278,7 +4278,167 @@ async function downloadStudentWord(submissionId) {
   }, 10000);
 
 }
-function calculateClassAnalytics(students) {
+function classifyQuestionMastery(percent) {
+
+  if (
+    percent === null ||
+    percent === undefined ||
+    percent === '' ||
+    !Number.isFinite(Number(percent)) ||
+    Number(percent) < 0 ||
+    Number(percent) > 100
+  ) {
+    return {
+      level: 'unknown',
+      label: 'Дерек жеткіліксіз',
+      color: '#64748b',
+      recommendation: 'Нәтижелерді тексеру қажет.'
+    };
+  }
+
+  const value = Number(percent);
+
+  if (value >= 85) {
+    return {
+      level: 'high',
+      label: 'Жоғары',
+      color: '#16a34a',
+      recommendation: 'Меңгерілген білімді бекіту және күрделендірілген тапсырмалар ұсыну.'
+    };
+  }
+
+  if (value >= 65) {
+    return {
+      level: 'sufficient',
+      label: 'Жеткілікті',
+      color: '#2563eb',
+      recommendation: 'Білімді бекіту және жекелеген қателермен жұмыс жүргізу.'
+    };
+  }
+
+  if (value >= 40) {
+    return {
+      level: 'medium',
+      label: 'Орташа',
+      color: '#ca8a04',
+      recommendation: 'Қосымша түсіндіру және практикалық тапсырмалар ұйымдастыру.'
+    };
+  }
+
+  return {
+    level: 'low',
+    label: 'Төмен',
+    color: '#dc2626',
+    recommendation: 'Тапсырма бойынша қайта түсіндіру және түзету жұмыстарын жүргізу.'
+  };
+
+}
+function generatePedagogicalAnalysis(data) {
+
+  const questions = data.questions || [];
+
+  const high = [];
+  const sufficient = [];
+  const medium = [];
+  const low = [];
+  const unknown = [];
+
+  questions.forEach((q, index) => {
+
+    const classification =
+      classifyQuestionMastery(q.mastery_percent);
+
+    const number = index + 1;
+
+    const text =
+      '№' + number + ' тапсырма — ' +
+      q.question_text + ' (' +
+      (q.mastery_percent ?? '—') + '%)';
+
+    if (classification.level === 'high') {
+      high.push(text);
+    } else if (classification.level === 'sufficient') {
+      sufficient.push(text);
+    } else if (classification.level === 'medium') {
+      medium.push(text);
+    } else if (classification.level === 'low') {
+      low.push(text);
+    } else {
+      unknown.push(text);
+    }
+
+  });
+
+  const achieved = [...high, ...sufficient];
+  const difficulties = [...medium, ...low];
+
+  const recommendations = [];
+
+  if (high.length || sufficient.length) {
+    recommendations.push(
+      'Жақсы меңгерілген білім мен дағдыларды бекіту.'
+    );
+  }
+
+  if (medium.length) {
+    recommendations.push(
+      'Орташа деңгейдегі тапсырмалар бойынша қосымша түсіндіру және практикалық жұмыстар жүргізу.'
+    );
+  }
+
+  if (low.length) {
+    recommendations.push(
+      'Төмен нәтиже көрсетілген тапсырмаларды қайта түсіндіру және сараланған түзету жұмыстарын ұйымдастыру.'
+    );
+  }
+
+  if (unknown.length) {
+    recommendations.push(
+      'Дерек жеткіліксіз тапсырмалардың нәтижелерін тексеру.'
+    );
+  }
+
+  return {
+
+    approvedStudents:
+      Number(data.approved_students || 0),
+
+    totalQuestions: questions.length,
+
+    achieved: achieved,
+
+    difficulties: difficulties,
+
+    high: high,
+
+    sufficient: sufficient,
+
+    medium: medium,
+
+    low: low,
+
+    unknown: unknown,
+
+    possibleCauses:
+      'Қиындықтардың нақты себептерін мұғалім оқушылардың жауаптарын талдау арқылы анықтайды.',
+
+    recommendations: recommendations,
+
+    conclusion:
+      Number(data.approved_students || 0) === 0
+        ? 'Талдау жасау үшін бекітілген нәтижелер жеткіліксіз.'
+        : 'Талдау мұғалім бекіткен қорытынды нәтижелер негізінде жасалды. ' +
+          'Жоғары және жеткілікті деңгейдегі тапсырмалар саны: ' +
+          achieved.length + '. ' +
+          'Қосымша жұмыс қажет тапсырмалар саны: ' +
+          difficulties.length + '. ' +
+          'Дерек жеткіліксіз тапсырмалар саны: ' +
+          unknown.length + '.'
+
+  };
+
+} 
+  function calculateClassAnalytics(students) {
 
   const approved = students.filter(s =>
     s.status === 'approved' &&
@@ -4620,7 +4780,178 @@ statistics.push(
     statsSheet,
     'Статистика'
   );
+const questionData = check(
+  await db.rpc('question_analytics', {
+    p_assessment_id: assessmentId
+  })
+);
 
+const pedagogical =
+  generatePedagogicalAnalysis(questionData);
+
+const questionRows = [
+  ['ТАПСЫРМАЛАР БОЙЫНША ТАЛДАУ'],
+  [],
+  ['Сынып', data.class_name],
+  ['Пән', data.subject_name],
+  ['Бағалау', data.title],
+  ['Бағаланған оқушылар', questionData.approved_students],
+  [],
+  [
+    '№',
+    'Тапсырма',
+    'Максималды балл',
+    'Орташа балл',
+    'Меңгерілу (%)',
+    'Толық балл',
+    'Жартылай балл',
+    'Жауап беріп 0 балл алғандар',
+    'Жауап бермегендер',
+    'Жарамсыз нәтижелер',
+    'Деңгейі',
+    'Ұсыныс'
+  ]
+];
+
+(questionData.questions || []).forEach((q, index) => {
+
+  const level =
+    classifyQuestionMastery(q.mastery_percent);
+
+  questionRows.push([
+    index + 1,
+    q.question_text,
+    Number(q.max_score),
+    q.average_score === null
+      ? '—'
+      : Number(q.average_score),
+    q.mastery_percent === null
+      ? '—'
+      : Number(q.mastery_percent),
+    Number(q.full_score_count),
+    Number(q.partial_score_count),
+    Number(q.zero_score_count),
+    Number(q.unanswered_count),
+    Number(q.invalid_score_count),
+    level.label,
+    level.recommendation
+  ]);
+
+});
+
+const questionSheet =
+  XLSX.utils.aoa_to_sheet(questionRows);
+
+questionSheet['!cols'] = [
+  {wch: 6},
+  {wch: 65},
+  {wch: 20},
+  {wch: 18},
+  {wch: 20},
+  {wch: 16},
+  {wch: 18},
+  {wch: 32},
+  {wch: 22},
+  {wch: 22},
+  {wch: 20},
+  {wch: 85}
+];
+
+questionSheet['!merges'] = [
+  XLSX.utils.decode_range('A1:L1')
+];
+
+XLSX.utils.book_append_sheet(
+  workbook,
+  questionSheet,
+  'Тапсырмалар талдауы'
+);
+
+const pedagogicalRows = [
+
+  ['БЖБ / ТЖБ НӘТИЖЕЛЕРІ БОЙЫНША ТАЛДАУ'],
+  [],
+  ['Мұғалім', data.teacher_name],
+  ['Сынып', data.class_name],
+  ['Пән', data.subject_name],
+  ['Бағалау', data.title],
+  ['Тоқсан', data.quarter],
+  ['Оқу мақсаты', data.learning_objective],
+  ['Бағаланған оқушылар', pedagogical.approvedStudents],
+  ['Тапсырмалар саны', pedagogical.totalQuestions],
+  [],
+
+  ['1. ЖАҚСЫ МЕҢГЕРІЛГЕН ТАПСЫРМАЛАР'],
+
+  ...(
+    pedagogical.achieved.length
+      ? pedagogical.achieved.map(t => [t])
+      : [['Анықталған жоқ']]
+  ),
+
+  [],
+
+  ['2. ҚИЫНДЫҚ ТУДЫРҒАН ТАПСЫРМАЛАР'],
+
+  ...(
+    pedagogical.difficulties.length
+      ? pedagogical.difficulties.map(t => [t])
+      : [['Анықталған жоқ']]
+  ),
+
+  [],
+
+  ['3. ҚИЫНДЫҚТАРДЫҢ СЕБЕПТЕРІ'],
+
+  [pedagogical.possibleCauses],
+
+  [],
+
+  ['4. АЛДАҒЫ ЖҰМЫС ЖОСПАРЫ'],
+
+  ...pedagogical.recommendations.map(
+    (t, i) => [(i + 1) + '. ' + t]
+  ),
+
+  [],
+
+  ['5. ҚОРЫТЫНДЫ'],
+
+  [pedagogical.conclusion],
+
+  [],
+
+  ['6. ДЕРЕК ЖЕТКІЛІКСІЗ ТАПСЫРМАЛАР'],
+
+  ...(
+    pedagogical.unknown.length
+      ? pedagogical.unknown.map(t => [t])
+      : [['Жоқ']]
+  ),
+
+  [],
+
+  ['ЕСКЕРТУ'],
+
+  ['Бұл автоматты талдау жобасы.'],
+  ['Мұғалім қорытындыны тексеріп, толықтырады.'],
+  ['Меңгерілу шкаласы шартты аналитикалық көрсеткіш болып табылады.']
+
+];
+
+const pedagogicalSheet =
+  XLSX.utils.aoa_to_sheet(pedagogicalRows);
+
+pedagogicalSheet['!cols'] = [
+  {wch: 110},
+  {wch: 65}
+];
+
+XLSX.utils.book_append_sheet(
+  workbook,
+  pedagogicalSheet,
+  'Педагогикалық талдау'
+);
   const fileName = (
     data.class_name + '_' +
     data.subject_name + '_' +

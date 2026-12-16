@@ -1096,7 +1096,7 @@ async function showTeacherResults(id, parent) {
 
   panel.replaceChildren();
 
-  const rows = check(await db.rpc('teacher_results', {
+  const rows = check(await db.rpc('teacher_results_v2', {
     p_assessment_id: id
   }));
 
@@ -1105,17 +1105,132 @@ async function showTeacherResults(id, parent) {
   }
 
   for (const r of rows) {
-    const d = item(panel,
-      r.student_name + '\n' +
-      r.total_score + ' / ' + r.max_score + ' балл\n' +
-      (r.teacher_approved ? 'Бекітілді' :
-       r.status === 'pending_review' ?
-       'Тексеру қажет' : 'Бекіту қажет'));
+  const d = item(panel,
+    r.student_name + '\n' +
+    'Әрекет №' + r.attempt_number + '\n' +
+    (r.total_score ?? 0) + ' / ' +
+    r.max_score + ' балл\n' +
+    (r.teacher_approved ? 'Бекітілді' :
+    r.status === 'pending_review' ?
+    'Тексеру қажет' : 'Бекіту қажет')
+  );
 
-    actionButton(d, 'Жауаптарды тексеру', async () => {
-      await reviewSubmission(r, d, id, parent);
-    });
+  if (r.is_final_result) {
+    const finalLabel = node(
+      'p', '✓ Қорытынды нәтиже', d
+    );
+    finalLabel.style.color = '#16a34a';
+    finalLabel.style.fontWeight = 'bold';
   }
+
+  if (r.violation_count > 0) {
+    const warning = node(
+      'p',
+      '🛡️ Anti-Cheat: ' +
+      r.violation_count + ' бақылау оқиғасы',
+      d
+    );
+    warning.style.color = '#d97706';
+  }
+
+  if (r.termination_reason === 'anti_cheat') {
+    node('p', 'Автоматты аяқталған', d);
+  }
+
+  actionButton(
+    d, 'Жауаптарды тексеру', async () => {
+      await reviewSubmission(r, d, id, parent);
+    }
+  );
+
+  if (r.retake_status === 'pending') {
+    node('p', '⏳ Қайта тапсыруға рұқсат берілді', d);
+  }
+
+  if (r.retake_status === 'used') {
+    node('p', '✓ Қайта тапсыру рұқсаты қолданылды', d);
+  }
+
+  if (
+    r.termination_reason === 'anti_cheat' &&
+    !r.retake_status
+  ) {
+    const retakeButton = actionButton(
+      d,
+      '🔄 Қайта тапсыруға рұқсат беру',
+      async () => {
+        const reason = prompt(
+          'Қайта тапсыру себебін жазыңыз:'
+        );
+
+        if (reason === null) return;
+
+        if (
+          reason.trim().length < 3 ||
+          reason.trim().length > 1000
+        ) {
+          msg('Себеп 3–1000 таңба болуы керек', true);
+          return;
+        }
+
+        if (!confirm('Қайта тапсыруға рұқсат бересіз бе?')) {
+          return;
+        }
+
+        check(await db.rpc('allow_retake', {
+          p_submission_id: r.submission_id,
+          p_reason: reason.trim()
+        }));
+
+        retakeButton.remove();
+
+        node(
+          'p',
+          '✓ Қайта тапсыруға рұқсат берілді',
+          d
+        );
+
+        msg('Қайта тапсыруға рұқсат берілді');
+      }
+    );
+
+    retakeButton.style.background = '#2563eb';
+    retakeButton.style.color = '#ffffff';
+  }
+
+  if (
+    r.teacher_approved &&
+    r.status === 'graded' &&
+    !r.is_final_result
+  ) {
+    const finalButton = actionButton(
+      d,
+      '✓ Қорытынды нәтиже ретінде таңдау',
+      async () => {
+        if (!confirm(
+          'Осы балды қорытынды нәтиже ретінде таңдайсыз ба?'
+        )) return;
+
+        check(await db.rpc('select_final_result', {
+          p_submission_id: r.submission_id
+        }));
+
+        msg('Қорытынды нәтиже өзгертілді');
+
+        panel.replaceChildren();
+
+        node(
+          'p',
+          'Нәтижелерді қайта ашып, жаңартылған балды көріңіз.',
+          panel
+        );
+      }
+    );
+
+    finalButton.style.background = '#16a34a';
+    finalButton.style.color = '#ffffff';
+  }
+}
 }
 
 async function reviewSubmission(r, parent, assessmentId, root) {
@@ -3546,7 +3661,7 @@ updateAntiCheatSettings();
 async function showAntiCheatReport(assessmentId, parent) {
 
   const rows = check(await db.rpc(
-    'teacher_exam_violations',
+    'teacher_exam_violations_v2',
     { p_assessment_id: assessmentId }
   )) || [];
 
@@ -3569,8 +3684,8 @@ async function showAntiCheatReport(assessmentId, parent) {
 
   node('h3', '🛡️ Anti-Cheat бақылау есебі', panel);
 
-  node('p', 'Тапсырманы бастаған оқушылар: ' +
-    rows.length, panel);
+  node('p', 'Барлық орындау әрекеттері: ' +
+  rows.length, panel);
 
   const terminated = rows.filter(
     r => r.termination_reason === 'anti_cheat'
@@ -3587,7 +3702,49 @@ async function showAntiCheatReport(assessmentId, parent) {
 
     const card = item(panel, '');
 
-    node('h3', r.student_name, card);
+    node(
+  'h3',
+  r.student_name + ' — Әрекет №' +
+  r.attempt_number,
+  card
+);
+
+if (r.is_final_result) {
+  const finalLabel = node(
+    'p',
+    '✓ Қорытынды нәтиже',
+    card
+  );
+
+  finalLabel.style.color = '#16a34a';
+  finalLabel.style.fontWeight = 'bold';
+}
+
+if (r.retake_status === 'pending') {
+  const retakeLabel = node(
+    'p',
+    '⏳ Қайта тапсыруға рұқсат берілді',
+    card
+  );
+
+  retakeLabel.style.color = '#2563eb';
+}
+
+if (r.retake_status === 'used') {
+  node(
+    'p',
+    '✓ Қайта тапсыру рұқсаты қолданылды',
+    card
+  );
+}
+
+if (r.attempt_number > 1) {
+  node(
+    'p',
+    'Қайта тапсыру әрекеті',
+    card
+  );
+}
 
     const count = node(
       'p',

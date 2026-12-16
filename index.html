@@ -9517,6 +9517,64 @@ classes = async function() {
 
     actions.className = 'classCardActions';
 
+const renameButton = node(
+  'button',
+  '✏️ Атауын өзгерту',
+  actions
+);
+
+renameButton.type = 'button';
+renameButton.className = 'secondary';
+
+renameButton.onclick = async () => {
+
+  const newName = prompt(
+    'Сыныптың жаңа атауын енгізіңіз:',
+    r.name
+  );
+
+  if (newName === null) return;
+
+  const cleanName = newName.trim();
+
+  if (!cleanName || cleanName.length > 50) {
+
+    msg(
+      'Сынып атауы 1-50 таңба болуы керек.',
+      true
+    );
+
+    return;
+
+  }
+
+  if (cleanName === r.name) return;
+
+  renameButton.disabled = true;
+
+  try {
+
+    check(await db.rpc('rename_class', {
+      p_class_id: r.id,
+      p_new_name: cleanName
+    }));
+
+    await classes();
+
+    msg('Сынып атауы сәтті өзгертілді!');
+
+  } catch (error) {
+
+    msg(error.message, true);
+
+  } finally {
+
+    renameButton.disabled = false;
+
+  }
+
+};
+
     const copyButton = node(
       'button',
       '📋 Кодты көшіру',

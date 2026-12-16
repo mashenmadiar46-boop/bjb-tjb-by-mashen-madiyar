@@ -1120,7 +1120,7 @@ excelButton.style.color = '#ffffff';
   async () => {
 
     try {
-  openZIPExport(id, panel);
+  await openZIPExport(id, panel);
 
   const zipPanel = panel.querySelector(
     '.zip-export-panel'
@@ -5909,7 +5909,7 @@ if (returnBlob) {
   );
 
 }
-function openZIPExport(assessmentId, parent) {
+async function openZIPExport(assessmentId, parent) {
 
   const old = parent.querySelector('.zip-export-panel');
 
@@ -5972,7 +5972,112 @@ function openZIPExport(assessmentId, parent) {
     'Архивке тек бекітілген қорытынды жұмыстар қосылады.',
     panel
   );
+const classData = check(
+  await db.rpc('export_class_results', {
+    p_assessment_id: assessmentId
+  })
+);
 
+const approvedStudents = (classData.students || [])
+  .filter(s =>
+    s.status === 'approved' &&
+    s.submission_id
+  );
+
+const studentPanel = node('div', '', panel);
+
+studentPanel.className = 'item';
+
+node('h3', '👥 Оқушыларды таңдау', studentPanel);
+
+const studentCount = node('p', '', studentPanel);
+
+const studentChecks = [];
+
+function updateStudentCount() {
+
+  const count = studentChecks.filter(
+    s => s.input.checked
+  ).length;
+
+  studentCount.textContent =
+    'Таңдалған оқушылар: ' +
+    count + ' / ' + approvedStudents.length;
+
+}
+
+actionButton(
+  studentPanel,
+  'Барлығын таңдау',
+  async () => {
+
+    studentChecks.forEach(
+      s => s.input.checked = true
+    );
+
+    updateStudentCount();
+
+  }
+);
+
+actionButton(
+  studentPanel,
+  'Таңдауды тазарту',
+  async () => {
+
+    studentChecks.forEach(
+      s => s.input.checked = false
+    );
+
+    updateStudentCount();
+
+  }
+);
+
+for (const student of approvedStudents) {
+
+  const label = node('label', '', studentPanel);
+
+  label.style.display = 'flex';
+  label.style.alignItems = 'center';
+  label.style.gap = '10px';
+  label.style.margin = '12px 0';
+
+  const input = node('input', '', label);
+
+  input.type = 'checkbox';
+  input.checked = true;
+  input.style.width = '20px';
+  input.style.height = '20px';
+
+  node(
+    'span',
+    student.student_name + ' — ' +
+    student.total_score + ' / ' +
+    student.max_score + ' балл',
+    label
+  );
+
+  studentChecks.push({
+    studentId: student.student_id,
+    input: input
+  });
+
+  input.onchange = updateStudentCount;
+
+}
+
+if (!approvedStudents.length) {
+
+  node(
+    'p',
+    'Бекітілген қорытынды жұмыстар жоқ.',
+    studentPanel
+  );
+
+}
+
+updateStudentCount();
   const button = actionButton(
     panel,
     '📦 ZIP архивін жүктеу',
@@ -5983,7 +6088,11 @@ function openZIPExport(assessmentId, parent) {
         {
           pdf: pdf.checked,
           word: word.checked,
-          excel: excel.checked
+          excel: excel.checked,
+
+studentIds: studentChecks
+  .filter(s => s.input.checked)
+  .map(s => s.studentId)
         }
       );
 
@@ -6024,9 +6133,31 @@ function openZIPExport(assessmentId, parent) {
     }
   ));
 
-  const students = (data.students || []).filter(
-    s => s.status === 'approved' && s.submission_id
+  const approvedStudents = (data.students || [])
+  .filter(s =>
+    s.status === 'approved' &&
+    s.submission_id
   );
+
+const selectedIds = Array.isArray(
+  options.studentIds
+)
+  ? new Set(options.studentIds)
+  : null;
+
+const students = approvedStudents.filter(
+  s => !selectedIds ||
+    selectedIds.has(s.student_id)
+);
+
+if (
+  (includePDF || includeWord) &&
+  students.length === 0
+) {
+  throw new Error(
+    'Кемінде бір оқушыны таңдаңыз'
+  );
+}
 
   const zip = new JSZip();
 

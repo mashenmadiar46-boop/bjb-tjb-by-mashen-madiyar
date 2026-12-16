@@ -1012,7 +1012,20 @@ assessments = async function() {
       ' · ' + r.total_score + ' балл\n' +
       (r.status === 'draft' ? 'Жоба' :
        r.status === 'published' ? 'Жарияланды' : 'Архив'));
+if (r.status === 'published') {
 
+  const antiCheatButton = actionButton(
+    d,
+    '🛡️ Anti-Cheat бақылау есебі',
+    async () => {
+      await showAntiCheatReport(r.id, d);
+    }
+  );
+
+  antiCheatButton.style.background = '#1746a2';
+  antiCheatButton.style.color = 'white';
+
+}
     actionButton(d, 'Тапсырмаларды көру', async () => {
       const qs = check(await db
         .from('questions')

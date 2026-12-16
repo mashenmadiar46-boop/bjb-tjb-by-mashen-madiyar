@@ -24,6 +24,271 @@ label{display:block;margin-top:8px}
 #msg{padding:10px;white-space:pre-wrap}
 footer{text-align:center;padding:20px}
 input[type=checkbox]{width:auto}
+
+/* ===== v0.7.6 PROFESSIONAL UI ===== */
+
+:root {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --background: #f1f5f9;
+  --surface: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --success: #16a34a;
+  --danger: #dc2626;
+  --radius: 16px;
+  --shadow: 0 4px 20px rgba(15,23,42,.05);
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+main {
+  max-width: 1440px;
+  margin: auto;
+  padding: 24px;
+}
+
+section, article {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.4px;
+}
+
+h2, h3 {
+  color: var(--text);
+}
+
+input, select, textarea {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 14px;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px #4f46e51a;
+}
+
+textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+button {
+  background: var(--primary);
+  color: white;
+  border-radius: 10px;
+  font-weight: 600;
+  transition: background .2s, box-shadow .2s;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(.96);
+}
+
+button:focus-visible {
+  outline: 3px solid #818cf8;
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.item {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin: 12px 0;
+}
+
+.secondary {
+  background: #64748b;
+}
+
+.danger {
+  background: var(--danger);
+}
+
+input[type="radio"],
+input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--primary);
+}
+
+#msg {
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+footer {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  main {
+    padding: 12px;
+  }
+
+  section, article {
+    padding: 16px;
+  }
+
+  .item {
+    padding: 12px;
+  }
+}
+
+/* ===== TOP NAVIGATION ===== */
+
+#appHeader {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 12px rgba(15,23,42,.04);
+  text-align: left;
+}
+
+.headerBrand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.headerLogo {
+  width: 48px;
+  height: 48px;
+  background: var(--primary);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  flex-shrink: 0;
+}
+
+.headerBrandText h1 {
+  font-size: 21px;
+  line-height: 1.2;
+  margin: 0;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.headerBrandText span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+#themeToggle {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  margin: 0;
+  background: var(--background);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 12px;
+  font-size: 20px;
+}
+
+#headerProfile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#headerAvatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #e0e7ff;
+  color: #4338ca;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.headerUserInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+#headerUserName {
+  font-size: 14px;
+  color: var(--text);
+}
+
+#headerUserRole {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@media (max-width: 600px) {
+  #appHeader {
+    padding: 12px;
+  }
+
+  .headerLogo {
+    width: 40px;
+    height: 40px;
+  }
+
+  .headerBrandText h1 {
+    font-size: 18px;
+  }
+
+  .headerUserInfo {
+    display: none;
+  }
+
+  .headerActions {
+    gap: 8px;
+  }
+}
+
+/* ===== TOP NAVIGATION END ===== */
+/* ===== PROFESSIONAL UI END ===== */
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/pdfmake.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/vfs_fonts.js"></script>
@@ -33,10 +298,42 @@ input[type=checkbox]{width:auto}
 </head>
 <body>
 
-<header>
-<h1>БЖБ / ТЖБ</h1>
-by Mashen Madiyar
-<p>Онлайн бағалау платформасы</p>
+
+<header id="appHeader">
+
+  <div class="headerBrand">
+
+    <div class="headerLogo">🎓</div>
+
+    <div class="headerBrandText">
+      <h1>БЖБ / ТЖБ</h1>
+      <span>by Mashen Madiyar</span>
+    </div>
+
+  </div>
+
+  <div class="headerActions">
+
+    <button
+      type="button"
+      id="themeToggle"
+      title="Дизайн режимі"
+      aria-label="Дизайн режимі"
+      disabled>
+      🌙
+    </button>
+
+    <div id="headerProfile" class="hidden">
+      <div id="headerAvatar">👤</div>
+
+      <div class="headerUserInfo">
+        <strong id="headerUserName"></strong>
+        <span id="headerUserRole"></span>
+      </div>
+    </div>
+
+  </div>
+
 </header>
 
 <main>
@@ -7437,6 +7734,92 @@ loadButton.style.fontWeight = 'bold';
   });
 
 }
+
+// ===== v0.7.6 HEADER PROFILE =====
+
+function updateHeaderProfile() {
+
+  const headerProfile = $('headerProfile');
+
+  if (!headerProfile) return;
+
+  const teacherVisible =
+    !$('teacher').classList.contains('hidden');
+
+  const studentVisible =
+    !$('student').classList.contains('hidden');
+
+  if (
+    !user ||
+    !profile ||
+    recoveryActive ||
+    (!teacherVisible && !studentVisible)
+  ) {
+    headerProfile.classList.add('hidden');
+    $('headerUserName').textContent = '';
+    $('headerUserRole').textContent = '';
+    $('headerAvatar').textContent = '👤';
+    return;
+  }
+
+  const fullName =
+    (profile.full_name || '').trim();
+
+  $('headerUserName').textContent =
+    fullName || 'Пайдаланушы';
+
+  $('headerUserRole').textContent =
+    profile.role === 'teacher'
+      ? 'Мұғалім'
+      : 'Оқушы';
+
+  $('headerAvatar').textContent =
+    fullName
+      ? fullName.charAt(0).toUpperCase()
+      : '👤';
+
+  headerProfile.classList.remove('hidden');
+
+}
+
+const headerPreviousDashboard = dashboard;
+
+dashboard = async function(u) {
+
+  try {
+    await headerPreviousDashboard(u);
+  } finally {
+    updateHeaderProfile();
+  }
+
+};
+
+const headerPreviousView = view;
+
+view = function(id) {
+
+  headerPreviousView(id);
+
+  updateHeaderProfile();
+
+};
+
+const headerObserver = new MutationObserver(
+  updateHeaderProfile
+);
+
+for (const id of ['teacher', 'student']) {
+
+  headerObserver.observe($(id), {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
+}
+
+updateHeaderProfile();
+
+// ===== HEADER PROFILE END =====
 </script>
 
 </body>

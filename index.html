@@ -874,7 +874,20 @@ r.title+' · '+
 (r.status==='draft'?'Жоба':r.status)
 
 );
+if (r.status === 'published') {
 
+  const antiCheatButton = actionButton(
+    d,
+    '🛡️ Anti-Cheat бақылау есебі',
+    async () => {
+      await showAntiCheatReport(r.id, d);
+    }
+  );
+
+  antiCheatButton.style.background = '#1746a2';
+  antiCheatButton.style.color = 'white';
+
+}
 const b=node(
 
 'button',
@@ -3515,6 +3528,103 @@ $('af').addEventListener('reset', () => {
 updateAntiCheatSettings();
 
 // ===== ANTI-CHEAT SETTINGS СОҢЫ =====
+// ===== v0.7.4 ANTI-CHEAT REPORT =====
+
+async function showAntiCheatReport(assessmentId, parent) {
+
+  const rows = check(await db.rpc(
+    'teacher_exam_violations',
+    { p_assessment_id: assessmentId }
+  )) || [];
+
+  let panel = parent.querySelector('.antiCheatReport');
+
+  if (!panel) {
+    panel = node('div', '', parent);
+    panel.className = 'antiCheatReport';
+  }
+
+  panel.replaceChildren();
+
+  panel.style.cssText = `
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 15px;
+    padding: 18px;
+    margin-top: 15px;
+  `;
+
+  node('h3', '🛡️ Anti-Cheat бақылау есебі', panel);
+
+  node('p', 'Тапсырманы бастаған оқушылар: ' +
+    rows.length, panel);
+
+  const terminated = rows.filter(
+    r => r.termination_reason === 'anti_cheat'
+  ).length;
+
+  node('p', 'Автоматты аяқталған: ' +
+    terminated, panel);
+
+  if (!rows.length) {
+    node('p', 'Әзірге мәлімет жоқ.', panel);
+  }
+
+  for (const r of rows) {
+
+    const card = item(panel, '');
+
+    node('h3', r.student_name, card);
+
+    const count = node(
+      'p',
+      'Беттен ауысу саны: ' +
+      r.violation_count,
+      card
+    );
+
+    count.style.color = r.violation_count > 0
+      ? '#b7791f'
+      : '#16803c';
+
+    if (r.termination_reason === 'anti_cheat') {
+
+      const status = node(
+        'p',
+        '⚠ Тапсырма автоматты аяқталды',
+        card
+      );
+
+      status.style.color = '#b83232';
+
+    }
+
+    for (const event of (r.events || [])) {
+
+      node(
+        'p',
+        'Беттен ауысу: ' +
+        formatDate(event.created_at),
+        card
+      );
+
+    }
+
+  }
+
+  node(
+    'p',
+    'Беттен ауысу оқушының көшіргенін дәлелдемейді.',
+    panel
+  );
+
+  actionButton(panel, 'Есепті жабу', async () => {
+    panel.remove();
+  });
+
+}
+
+// ===== ANTI-CHEAT REPORT СОҢЫ =====
 </script>
 
 </body>

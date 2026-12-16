@@ -119,7 +119,28 @@ by Mashen Madiyar
 <label>Уақыт (минут)
 <input id="dur" type="number" min="1" max="300" value="20" required>
 </label>
+<h3>🛡️ Anti-Cheat бақылауы</h3>
 
+<label>Бақылау режимі
+  <select id="antiCheatMode">
+    <option value="off">Бақылаусыз</option>
+    <option value="normal" selected>Қалыпты режим</option>
+    <option value="strict">Қатаң режим</option>
+  </select>
+</label>
+
+<label>Автоматты аяқтау шегі
+  <select id="violationLimit">
+    <option value="1">1 рет — бірден аяқтау</option>
+    <option value="2" selected>2 рет — бір ескерту</option>
+    <option value="3">3 рет — екі ескерту</option>
+  </select>
+</label>
+
+<p style="font-size:13px;color:#64748b">
+  Автоматты аяқтау шегі тек қатаң режимде
+  қолданылады.
+</p>
 <label>Нұсқа
 <input id="variant" type="number" min="1" value="1" required>
 </label>
@@ -775,9 +796,13 @@ topic:$('topic').value.trim(),
 
 learning_objective:$('obj').value.trim(),
 
-duration_minutes:Number($('dur').value),
+duration_minutes: Number($('dur').value),
 
-variant:Number($('variant').value),
+anti_cheat_mode: $('antiCheatMode').value,
+
+violation_limit: Number($('violationLimit').value),
+
+variant: Number($('variant').value),
 
 total_score:questions.reduce(
 (s,q)=>s+q.max_score,0
@@ -3468,7 +3493,28 @@ notificationBox.onclick = () => {
 };
 
 // ===== ХАБАРЛАМА ЖҮЙЕСІНІҢ СОҢЫ =====
+// ===== v0.7.4 ANTI-CHEAT SETTINGS =====
 
+function updateAntiCheatSettings() {
+
+  const mode = $('antiCheatMode').value;
+
+  $('violationLimit').disabled = mode !== 'strict';
+
+}
+
+$('antiCheatMode').addEventListener(
+  'change',
+  updateAntiCheatSettings
+);
+
+$('af').addEventListener('reset', () => {
+  setTimeout(updateAntiCheatSettings, 0);
+});
+
+updateAntiCheatSettings();
+
+// ===== ANTI-CHEAT SETTINGS СОҢЫ =====
 </script>
 
 </body>

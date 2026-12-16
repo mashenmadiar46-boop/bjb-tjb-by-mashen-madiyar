@@ -27,6 +27,7 @@ input[type=checkbox]{width:auto}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/pdfmake.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/vfs_fonts.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@9.5.1/dist/index.iife.js"></script>
 </head>
 <body>
 
@@ -1154,6 +1155,16 @@ const pdfButton = actionButton(
 
 pdfButton.style.background = '#dc2626';
 pdfButton.style.color = '#ffffff';
+    const wordButton = actionButton(
+  d,
+  '📘 Word жүктеу',
+  async () => {
+    await downloadStudentWord(r.submission_id);
+  }
+);
+
+wordButton.style.background = '#2563eb';
+wordButton.style.color = '#ffffff';
   if (r.retake_status === 'pending') {
     node('p', '⏳ Қайта тапсыруға рұқсат берілді', d);
   }
@@ -4023,6 +4034,239 @@ async function downloadStudentPDF(submissionId) {
   window.pdfMake
     .createPdf(docDefinition)
     .download(fileName + '.pdf');
+}
+async function downloadStudentWord(submissionId) {
+
+  const data = check(
+    await db.rpc('export_student_work', {
+      p_submission_id: submissionId
+    })
+  );
+
+  if (!window.docx) {
+    throw new Error('Word кітапханасы жүктелмеді');
+  }
+
+  const {
+    Document,
+    Packer,
+    Paragraph,
+    TextRun,
+    AlignmentType
+  } = window.docx;
+
+  function paragraph(text, bold = false, size = 22) {
+    return new Paragraph({
+      spacing: { after: 120 },
+      children: [
+        new TextRun({
+          text: String(text),
+          bold: bold,
+          size: size,
+          font: 'Times New Roman'
+        })
+      ]
+    });
+  }
+
+  function answerText(value, q) {
+
+    if (value === null || value === undefined) {
+      return 'Жауап берілмеген';
+    }
+
+    if (
+      ['single', 'multiple'].includes(q.question_type)
+      && Array.isArray(q.options)
+    ) {
+
+      const values = Array.isArray(value)
+        ? value : [value];
+
+      return values.map(v => {
+
+        if (Number.isInteger(v)) {
+          const option = q.options[v];
+
+          if (typeof option === 'string') {
+            return option;
+          }
+
+          if (option && typeof option === 'object') {
+            return option.text ?? JSON.stringify(option);
+          }
+        }
+
+        return String(v);
+
+      }).join(', ');
+    }
+
+    return typeof value === 'object'
+      ? JSON.stringify(value)
+      : String(value);
+  }
+
+  const children = [
+
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 200 },
+      children: [
+        new TextRun({
+          text: 'БЖБ / ТЖБ by Mashen Madiyar',
+          font: 'Times New Roman',
+          size: 20
+        })
+      ]
+    }),
+
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 300 },
+      children: [
+        new TextRun({
+          text: data.assessment_type === 'TJB'
+            ? 'ТОҚСАН БОЙЫНША ЖИЫНТЫҚ БАҒАЛАУ'
+            : 'БӨЛІМ БОЙЫНША ЖИЫНТЫҚ БАҒАЛАУ',
+          bold: true,
+          font: 'Times New Roman',
+          size: 28
+        })
+      ]
+    }),
+
+    paragraph('Оқушы: ' + data.student_name),
+    paragraph('Мұғалім: ' + data.teacher_name),
+    paragraph('Сынып: ' + data.class_name),
+    paragraph('Пән: ' + (data.subject_name || '—')),
+    paragraph('Тапсырма: ' + data.title),
+    paragraph('Тоқсан: ' + (data.quarter ?? '—')),
+    paragraph('Тақырып: ' + (data.topic || '—')),
+    paragraph(
+      'Оқу мақсаты: ' +
+      (data.learning_objective || '—')
+    ),
+    paragraph('Әрекет №' + data.attempt_number),
+    paragraph(''),
+    paragraph('Оқушының жауаптары', true, 28)
+
+  ];
+
+  for (const q of data.questions) {
+
+    children.push(
+
+      paragraph(
+        q.question_number + '-тапсырма. ' +
+        q.question_text,
+        true,
+        24
+      ),
+
+      paragraph(
+        'Оқушы жауабы: ' +
+        answerText(q.student_answer, q)
+      ),
+
+      paragraph(
+        'Дұрыс жауап: ' +
+        answerText(q.correct_answer, q)
+      ),
+
+      paragraph(
+        'Дескриптор: ' +
+        (q.descriptor || '—')
+      ),
+
+      paragraph(
+        'Мұғалімнің пікірі: ' +
+        (q.teacher_comment || '—')
+      ),
+
+      paragraph(
+        'Балл: ' +
+        (q.score ?? 'Бағаланбаған') +
+        ' / ' + q.max_score,
+        true
+      ),
+
+      paragraph('')
+
+    );
+  }
+
+  children.push(
+
+    paragraph(
+      'Жалпы нәтиже: ' +
+      (data.total_score ?? '—') +
+      ' / ' + data.max_score,
+      true,
+      30
+    ),
+
+    paragraph(
+      data.teacher_approved
+        ? (
+          data.is_final_result
+            ? 'Мұғалім бекіткен қорытынды нәтиже'
+            : 'Бекітілген бұрынғы әрекет'
+        )
+        : 'АЛДЫН АЛА НӘТИЖЕ — БЕКІТІЛМЕГЕН',
+      true
+    )
+
+  );
+
+  const doc = new Document({
+
+    sections: [
+      {
+        properties: {
+          page: {
+            size: {
+              width: 11906,
+              height: 16838
+            },
+            margin: {
+              top: 1134,
+              right: 1134,
+              bottom: 1134,
+              left: 1134
+            }
+          }
+        },
+
+        children: children
+      }
+    ]
+
+  });
+
+  const blob = await Packer.toBlob(doc);
+
+  const fileName = (
+    data.student_name + '_' +
+    data.title + '_әрекет_' +
+    data.attempt_number
+  ).replace(/[\\/:*?"<>|]/g, '_');
+
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = fileName + '.docx';
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 10000);
+
 }
 </script>
 

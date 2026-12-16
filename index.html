@@ -6282,6 +6282,1161 @@ if (
   );
 
 }
+function installAnalyticsButton() {
+
+  if ($('analyticsButtonContainer')) {
+    return;
+  }
+
+  const teacher = $('teacher');
+
+  if (!teacher) {
+    return;
+  }
+
+  const container = node(
+    'div',
+    '',
+    teacher
+  );
+
+  container.id = 'analyticsButtonContainer';
+  container.className = 'item';
+
+  const button = actionButton(
+    container,
+    '📊 Аналитика кабинеті',
+    async () => {
+
+      await openAnalyticsDashboard();
+
+    }
+  );
+
+  button.style.background = '#4f46e5';
+  button.style.color = '#ffffff';
+  button.style.fontWeight = 'bold';
+
+}
+
+if (document.readyState === 'loading') {
+
+  document.addEventListener(
+    'DOMContentLoaded',
+    installAnalyticsButton
+  );
+
+} else {
+
+  installAnalyticsButton();
+
+}
+function renderPedagogicalConclusion(parent, data) {
+
+  const report = generateProgressConclusion(data);
+
+  const section = node('div', '', parent);
+
+  section.className = 'item';
+  section.style.padding = '20px';
+  section.style.marginTop = '20px';
+  section.style.borderLeft = '5px solid #7c3aed';
+
+  node(
+    'h3',
+    '📋 Автоматты педагогикалық қорытынды',
+    section
+  );
+
+  const copyLines = [
+    'ПЕДАГОГИКАЛЫҚ ҚОРЫТЫНДЫ'
+  ];
+
+  function addSection(title, values, color) {
+
+    const block = node('div', '', section);
+
+    block.style.marginTop = '16px';
+    block.style.padding = '16px';
+    block.style.border = '1px solid #e2e8f0';
+    block.style.borderRadius = '12px';
+
+    const heading = node('h4', title, block);
+
+    heading.style.color = color;
+
+    copyLines.push('', title);
+
+    const rows = Array.isArray(values)
+      ? values
+      : values ? [values] : [];
+
+    if (!rows.length) {
+
+      node(
+        'p',
+        'Дерек жеткіліксіз.',
+        block
+      );
+
+      copyLines.push('Дерек жеткіліксіз.');
+
+      return;
+
+    }
+
+    for (const value of rows) {
+
+      node('p', '• ' + String(value), block);
+
+      copyLines.push('• ' + String(value));
+
+    }
+
+  }
+
+  addSection(
+    '📊 Жалпы педагогикалық қорытынды',
+    report.conclusions,
+    '#2563eb'
+  );
+
+  addSection(
+    '💡 Әдістемелік ұсыныстар',
+    report.recommendations,
+    '#16a34a'
+  );
+
+  const disclaimer =
+    report.disclaimer ||
+    'Автоматты қорытындыны мұғалім тексеруі қажет.';
+
+  const note = node(
+    'p',
+    disclaimer,
+    section
+  );
+
+  note.style.color = '#64748b';
+  note.style.fontSize = '13px';
+
+  copyLines.push('', disclaimer);
+
+  const copyButton = actionButton(
+    section,
+    '📋 Қорытындыны көшіру',
+    async () => {
+
+      await navigator.clipboard.writeText(
+        copyLines.join('\n')
+      );
+
+      msg('Педагогикалық қорытынды көшірілді.');
+
+    }
+  );
+
+  copyButton.style.background = '#7c3aed';
+  copyButton.style.color = '#ffffff';
+
+}
+  function renderQuestionAnalytics(parent, data) {
+
+  const section = node('div', '', parent);
+
+  section.className = 'item';
+  section.style.padding = '20px';
+  section.style.marginTop = '20px';
+
+  node(
+    'h3',
+    '🎯 Тапсырмаларды меңгеру деңгейі',
+    section
+  );
+
+  const assessments = data.assessments || [];
+
+  const selector = node('select', '', section);
+
+  opts(selector, [
+    {
+      id: '',
+      name: 'БЖБ немесе ТЖБ таңдаңыз'
+    },
+    ...assessments.map(a => ({
+      id: a.assessment_id,
+      name: a.title
+    }))
+  ]);
+
+  const result = node('div', '', section);
+
+  actionButton(
+    section,
+    'Тапсырмаларды талдау',
+    async () => {
+
+      if (!selector.value) {
+
+        throw new Error(
+          'Бағалау жұмысын таңдаңыз'
+        );
+
+      }
+
+      result.replaceChildren();
+
+      node(
+        'p',
+        'Талдау жүктелуде...',
+        result
+      );
+
+      try {
+
+        const report = check(
+          await db.rpc(
+            'question_analytics',
+            {
+              p_assessment_id: selector.value
+            }
+          )
+        );
+
+        result.replaceChildren();
+
+        node(
+          'p',
+          'Бекітілген жұмыстар саны: ' +
+          (report.approved_students ?? 0),
+          result
+        );
+
+        const questions = report.questions || [];
+
+        if (!questions.length) {
+
+          node(
+            'p',
+            'Тапсырмалар табылмады.',
+            result
+          );
+
+          return;
+
+        }
+
+        for (let i = 0; i < questions.length; i++) {
+
+          const q = questions[i];
+
+          const card = node('div', '', result);
+
+          card.className = 'item';
+          card.style.padding = '16px';
+          card.style.marginTop = '12px';
+
+          node(
+            'h4',
+            (i + 1) + '-тапсырма',
+            card
+          );
+
+          node(
+            'p',
+            q.question_text,
+            card
+          );
+
+          const raw = q.mastery_percent;
+
+          const valid =
+            raw !== null &&
+            raw !== undefined &&
+            raw !== '' &&
+            Number.isFinite(Number(raw)) &&
+            Number(raw) >= 0 &&
+            Number(raw) <= 100;
+
+          const percent = valid
+            ? Number(raw)
+            : null;
+
+          const color = percent === null
+            ? '#64748b'
+            : percent >= 85
+              ? '#16a34a'
+              : percent >= 65
+                ? '#2563eb'
+                : percent >= 40
+                  ? '#d97706'
+                  : '#dc2626';
+
+          const level = percent === null
+            ? 'Дерек жеткіліксіз'
+            : percent >= 85
+              ? 'Жоғары деңгей'
+              : percent >= 65
+                ? 'Жеткілікті деңгей'
+                : percent >= 40
+                  ? 'Орташа деңгей'
+                  : 'Төмен деңгей';
+
+          const heading = node(
+            'h3',
+            percent === null
+              ? level
+              : percent.toFixed(1) + '% — ' + level,
+            card
+          );
+
+          heading.style.color = color;
+
+          const track = node('div', '', card);
+
+          track.style.height = '14px';
+          track.style.background = '#e2e8f0';
+          track.style.borderRadius = '10px';
+          track.style.overflow = 'hidden';
+
+          if (percent !== null) {
+
+            const bar = node('div', '', track);
+
+            bar.style.height = '100%';
+            bar.style.width = percent + '%';
+            bar.style.background = color;
+
+          }
+
+          const statistics = [
+            [
+              'Максималды балл',
+              q.max_score
+            ],
+            [
+              'Орташа балл',
+              q.average_score
+            ],
+            [
+              'Толық балл алғандар',
+              q.full_score_count
+            ],
+            [
+              'Жартылай балл алғандар',
+              q.partial_score_count
+            ],
+            [
+              'Жауап беріп, 0 балл алғандар',
+              q.zero_score_count
+            ],
+            [
+              'Жауап бермегендер',
+              q.unanswered_count
+            ],
+            [
+              'Жарамсыз нәтижелер',
+              q.invalid_score_count
+            ]
+          ];
+
+          for (const [title, value] of statistics) {
+
+            node(
+              'p',
+              title + ': ' + (value ?? '—'),
+              card
+            );
+
+          }
+
+          if (Number(q.invalid_score_count) > 0) {
+
+            const warning = node(
+              'p',
+              'Ескерту: жарамсыз балдар орташа нәтижеге кірмейді.',
+              card
+            );
+
+            warning.style.color = '#dc2626';
+
+          }
+
+        }
+
+      } catch (error) {
+
+        result.replaceChildren();
+
+        node(
+          'p',
+          'Талдау қатесі: ' + error.message,
+          result
+        );
+
+        throw error;
+
+      }
+
+    }
+  );
+
+}
+function renderStudentAnalytics(parent, data) {
+
+  const progress =
+    generateProgressConclusion(data).progress;
+
+  const students = progress.studentTrends || [];
+
+  const section = node('div', '', parent);
+
+  section.className = 'item';
+  section.style.padding = '20px';
+  section.style.marginTop = '20px';
+
+  node(
+    'h3',
+    '👥 Оқушылардың жеке динамикасы',
+    section
+  );
+
+  if (!students.length) {
+
+    node(
+      'p',
+      'Оқушылардың нәтижелері табылмады.',
+      section
+    );
+
+    return;
+
+  }
+
+  const search = node('input', '', section);
+
+  search.type = 'search';
+  search.placeholder = 'Оқушының аты-жөнін іздеу...';
+
+  const list = node('div', '', section);
+
+  function drawStudents() {
+
+    list.replaceChildren();
+
+    const query = search.value
+      .trim()
+      .toLowerCase();
+
+    const filtered = students.filter(s =>
+      String(s.student_name || '')
+        .toLowerCase()
+        .includes(query)
+    );
+
+    if (!filtered.length) {
+
+      node('p', 'Оқушы табылмады.', list);
+
+      return;
+
+    }
+
+    for (const student of filtered) {
+
+      const card = node('div', '', list);
+
+      card.className = 'item';
+      card.style.padding = '16px';
+      card.style.marginTop = '12px';
+      card.style.borderRadius = '12px';
+
+      node(
+        'h4',
+        student.student_name,
+        card
+      );
+
+      const results = (student.results || [])
+        .filter(r =>
+          r.percent !== null &&
+          r.percent !== undefined &&
+          r.percent !== '' &&
+          Number.isFinite(Number(r.percent)) &&
+          Number(r.percent) >= 0 &&
+          Number(r.percent) <= 100
+        );
+
+      node(
+        'p',
+        'Бекітілген нәтижелер саны: ' +
+        results.length,
+        card
+      );
+
+      if (results.length >= 2) {
+
+        const first = Number(
+          results[0].percent
+        );
+
+        const last = Number(
+          results[results.length - 1].percent
+        );
+
+        const change = last - first;
+
+        const status = change > 0.01
+          ? '📈 Өсу'
+          : change < -0.01
+            ? '📉 Төмендеу'
+            : '➡️ Тұрақты';
+
+        const color = change > 0.01
+          ? '#16a34a'
+          : change < -0.01
+            ? '#dc2626'
+            : '#64748b';
+
+        const summary = node(
+          'strong',
+          status + ': ' +
+          (change > 0.01 ? '+' : '') +
+          change.toFixed(1) +
+          ' пайыздық тармақ',
+          card
+        );
+
+        summary.style.color = color;
+
+      } else {
+
+        node(
+          'p',
+          'Динамиканы анықтау үшін кемінде екі нәтиже қажет.',
+          card
+        );
+
+      }
+
+      for (const result of results) {
+
+        const assessment =
+          (data.assessments || []).find(
+            a => a.assessment_id ===
+              result.assessment_id
+          );
+
+        const value = Number(result.percent);
+
+        const row = node('div', '', card);
+
+        row.style.marginTop = '12px';
+
+        node(
+          'p',
+          (assessment?.title || 'Бағалау жұмысы') +
+          ' — ' + value.toFixed(1) + '%',
+          row
+        );
+
+        const track = node('div', '', row);
+
+        track.style.height = '10px';
+        track.style.background = '#e2e8f0';
+        track.style.borderRadius = '10px';
+        track.style.overflow = 'hidden';
+
+        const bar = node('div', '', track);
+
+        bar.style.height = '100%';
+        bar.style.width = value + '%';
+
+        bar.style.background =
+          value >= 85 ? '#16a34a' :
+          value >= 65 ? '#2563eb' :
+          value >= 40 ? '#d97706' :
+          '#dc2626';
+
+      }
+
+    }
+
+  }
+
+  search.oninput = drawStudents;
+
+  drawStudents();
+
+} 
+  function renderAnalyticsCharts(parent, data) {
+
+  const assessments = data.assessments || [];
+
+  const section = node('div', '', parent);
+
+  section.className = 'item';
+  section.style.padding = '20px';
+  section.style.marginTop = '20px';
+
+  node(
+    'h3',
+    '📈 Бағалау жұмыстарының динамикасы',
+    section
+  );
+
+  const metrics = [
+    {
+      key: 'average_percent',
+      title: 'Орташа нәтиже',
+      color: '#2563eb'
+    },
+    {
+      key: 'quality',
+      title: 'Білім сапасы',
+      color: '#16a34a'
+    },
+    {
+      key: 'performance',
+      title: 'Үлгерім',
+      color: '#7c3aed'
+    },
+    {
+      key: 'coverage',
+      title: 'Қамтылым',
+      color: '#d97706'
+    }
+  ];
+
+  const selector = node('select', '', section);
+
+  opts(
+    selector,
+    metrics.map(m => ({
+      id: m.key,
+      name: m.title
+    }))
+  );
+
+  const chart = node('div', '', section);
+
+  chart.style.marginTop = '20px';
+
+  function drawChart() {
+
+    chart.replaceChildren();
+
+    const metric = metrics.find(
+      m => m.key === selector.value
+    ) || metrics[0];
+
+    node('h4', metric.title, chart);
+
+    for (const assessment of assessments) {
+
+      const row = node('div', '', chart);
+
+      row.style.marginBottom = '18px';
+
+      const raw = assessment[metric.key];
+
+      const valid =
+        raw !== null &&
+        raw !== undefined &&
+        raw !== '' &&
+        Number.isFinite(Number(raw)) &&
+        Number(raw) >= 0 &&
+        Number(raw) <= 100;
+
+      const value = valid
+        ? Number(raw)
+        : null;
+
+      const label = node('div', '', row);
+
+      label.style.display = 'flex';
+      label.style.justifyContent =
+        'space-between';
+
+      label.style.gap = '10px';
+      label.style.marginBottom = '6px';
+
+      node(
+        'span',
+        assessment.title,
+        label
+      );
+
+      const score = node(
+        'strong',
+        value === null
+          ? 'Дерек жоқ'
+          : value.toFixed(1) + '%',
+        label
+      );
+
+      score.style.color = metric.color;
+
+      const track = node('div', '', row);
+
+      track.style.height = '14px';
+      track.style.background = '#e2e8f0';
+      track.style.borderRadius = '10px';
+      track.style.overflow = 'hidden';
+
+      if (value !== null) {
+
+        const bar = node('div', '', track);
+
+        bar.style.height = '100%';
+        bar.style.width = value + '%';
+        bar.style.background = metric.color;
+        bar.style.borderRadius = '10px';
+
+      }
+
+    }
+
+  }
+
+  selector.onchange = drawChart;
+
+  drawChart();
+
+}
+function renderAnalyticsCards(parent, data) {
+
+  const assessments = data.assessments || [];
+
+  function average(key) {
+
+    const values = assessments
+      .map(a => a[key])
+      .filter(v =>
+        v !== null &&
+        v !== undefined &&
+        v !== '' &&
+        Number.isFinite(Number(v))
+      )
+      .map(Number);
+
+    if (!values.length) return null;
+
+    return values.reduce(
+      (sum, value) => sum + value, 0
+    ) / values.length;
+
+  }
+
+  function percent(value) {
+
+    return value === null
+      ? '—'
+      : value.toFixed(1) + '%';
+
+  }
+
+  const progress = generateProgressConclusion(
+    data
+  ).progress;
+
+  const cards = [
+    {
+      title: 'Оқушылар саны',
+      value: progress.totalStudents ?? '—',
+      icon: '👥',
+      color: '#2563eb'
+    },
+    {
+      title: 'Бағалау жұмыстары',
+      value: assessments.length,
+      icon: '📝',
+      color: '#7c3aed'
+    },
+    {
+      title: 'Орташа нәтиже',
+      value: percent(average('average_percent')),
+      icon: '📊',
+      color: '#0891b2'
+    },
+    {
+      title: 'Орташа білім сапасы',
+      value: percent(average('quality')),
+      icon: '🎯',
+      color: '#16a34a'
+    },
+    {
+      title: 'Орташа үлгерім',
+      value: percent(average('performance')),
+      icon: '📈',
+      color: '#059669'
+    },
+    {
+      title: 'Орташа қамтылым',
+      value: percent(average('coverage')),
+      icon: '📋',
+      color: '#d97706'
+    }
+  ];
+
+  const grid = node('div', '', parent);
+
+  grid.style.display = 'grid';
+
+  grid.style.gridTemplateColumns =
+    'repeat(auto-fit, minmax(160px, 1fr))';
+
+  grid.style.gap = '14px';
+  grid.style.margin = '20px 0';
+
+  for (const card of cards) {
+
+    const box = node('div', '', grid);
+
+    box.style.background = '#ffffff';
+    box.style.padding = '18px';
+    box.style.borderRadius = '14px';
+    box.style.border = '1px solid #e2e8f0';
+
+    box.style.borderLeft =
+      '5px solid ' + card.color;
+
+    const icon = node('div', card.icon, box);
+
+    icon.style.fontSize = '26px';
+
+    const title = node('div', card.title, box);
+
+    title.style.color = '#64748b';
+    title.style.fontSize = '14px';
+    title.style.marginTop = '8px';
+
+    const value = node(
+      'div',
+      String(card.value),
+      box
+    );
+
+    value.style.color = card.color;
+    value.style.fontSize = '30px';
+    value.style.fontWeight = 'bold';
+    value.style.marginTop = '8px';
+
+  }
+
+  node(
+    'p',
+    'Пайыздық көрсеткіштер — таңдалған бағалау жұмыстары бойынша арифметикалық орташа мәндер.',
+    parent
+  );
+
+}
+  async function openAnalyticsDashboard() {
+
+  const old = document.getElementById(
+    'analyticsDashboard'
+  );
+
+  if (old) {
+
+    old.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
+
+    return;
+
+  }
+
+  const panel = node(
+    'div',
+    '',
+    $('teacher')
+  );
+
+  panel.id = 'analyticsDashboard';
+  panel.className = 'item';
+
+  panel.style.padding = '20px';
+  panel.style.marginTop = '20px';
+  panel.style.borderRadius = '16px';
+  panel.style.border = '1px solid #dbeafe';
+
+  const heading = node(
+    'h2',
+    '📊 Аналитика кабинеті',
+    panel
+  );
+
+  heading.style.color = '#2563eb';
+
+  node(
+    'p',
+    'Сыныптардың білім сапасын, үлгерімін және оқу динамикасын бақылау.',
+    panel
+  );
+
+  const filters = node('div', '', panel);
+ 
+  filters.id = 'analyticsFilters';
+filters.style.display = 'grid';
+filters.style.gridTemplateColumns =
+  'repeat(auto-fit, minmax(180px, 1fr))';
+
+filters.style.gap = '12px';
+filters.style.margin = '20px 0';
+
+const classes = check(
+  await db.from('classes')
+    .select('id, name')
+    .eq('teacher_id', user.id)
+    .order('name')
+);
+
+const subjects = check(
+  await db.from('subjects')
+    .select('id, name')
+    .order('name')
+);
+
+function addAnalyticsFilter(title, id, rows) {
+
+  const wrapper = node('div', '', filters);
+
+  const label = node('label', title, wrapper);
+
+  label.style.fontWeight = 'bold';
+  label.style.display = 'block';
+  label.style.marginBottom = '6px';
+
+  const select = node('select', '', wrapper);
+
+  select.id = id;
+  select.style.width = '100%';
+
+  opts(select, rows);
+
+  return select;
+
+}
+
+const classSelect = addAnalyticsFilter(
+  'Сынып',
+  'analyticsClass',
+  [
+    {id: '', name: 'Сыныпты таңдаңыз'},
+    ...classes
+  ]
+);
+
+const subjectSelect = addAnalyticsFilter(
+  'Пән',
+  'analyticsSubject',
+  [
+    {id: '', name: 'Пәнді таңдаңыз'},
+    ...subjects
+  ]
+);
+
+const quarterSelect = addAnalyticsFilter(
+  'Тоқсан',
+  'analyticsQuarter',
+  [
+    {id: '', name: 'Барлық тоқсан'},
+    {id: '1', name: '1-тоқсан'},
+    {id: '2', name: '2-тоқсан'},
+    {id: '3', name: '3-тоқсан'},
+    {id: '4', name: '4-тоқсан'}
+  ]
+);
+
+const typeSelect = addAnalyticsFilter(
+  'Бағалау түрі',
+  'analyticsType',
+  [
+    {id: '', name: 'БЖБ және ТЖБ'},
+    {id: 'BJB', name: 'БЖБ'},
+    {id: 'TJB', name: 'ТЖБ'}
+  ]
+);
+  const content = node('div', '', panel);
+
+  content.id = 'analyticsContent';
+const loadButton = actionButton(
+  filters,
+  '📊 Аналитиканы көрсету',
+  async () => {
+
+    if (!classSelect.value) {
+      throw new Error('Сыныпты таңдаңыз');
+    }
+
+    if (!subjectSelect.value) {
+      throw new Error('Пәнді таңдаңыз');
+    }
+
+    content.replaceChildren();
+
+    node(
+      'p',
+      'Аналитикалық деректер жүктелуде...',
+      content
+    );
+
+    try {
+
+      const data = check(
+        await db.rpc(
+          'class_progress_analytics',
+          {
+            p_class_id: classSelect.value,
+
+            p_subject_id: subjectSelect.value,
+
+            p_quarter: quarterSelect.value
+              ? Number(quarterSelect.value)
+              : null,
+
+            p_assessment_type:
+              typeSelect.value || null
+          }
+        )
+      );
+
+      content.replaceChildren();
+
+      const assessments = data.assessments || [];
+
+      if (!assessments.length) {
+
+        node(
+          'p',
+          'Таңдалған сүзгілер бойынша бағалау жұмыстары табылмады.',
+          content
+        );
+
+        return;
+
+      }
+
+      node(
+        'h3',
+        '📊 Аналитика нәтижелері',
+        content
+      );
+renderAnalyticsCards(content, data);
+renderAnalyticsCharts(content, data);
+renderStudentAnalytics(content, data);
+renderQuestionAnalytics(content, data);
+renderPedagogicalConclusion(content, data);
+      const exportClassId = classSelect.value;
+const exportSubjectId = subjectSelect.value;
+
+const exportQuarter = quarterSelect.value
+  ? Number(quarterSelect.value)
+  : null;
+
+const exportType = typeSelect.value || null;
+
+const exportPanel = node('div', '', content);
+
+exportPanel.className = 'item';
+exportPanel.style.padding = '20px';
+exportPanel.style.marginTop = '20px';
+
+node(
+  'h3',
+  '📥 Аналитикалық есепті жүктеу',
+  exportPanel
+);
+
+node(
+  'p',
+  'Таңдалған сүзгілер бойынша толық Excel есебі.',
+  exportPanel
+);
+
+const analyticsExcelButton = actionButton(
+  exportPanel,
+  '📊 Excel есебін жүктеу',
+  async () => {
+
+    await downloadProgressExcel(
+      exportClassId,
+      exportSubjectId,
+      exportQuarter,
+      exportType
+    );
+
+  }
+);
+
+analyticsExcelButton.style.background = '#15803d';
+analyticsExcelButton.style.color = '#ffffff';
+analyticsExcelButton.style.fontWeight = 'bold';
+      node(
+        'p',
+        'Бағалау жұмыстарының саны: ' +
+        assessments.length,
+        content
+      );
+
+      for (const assessment of assessments) {
+
+        const row = item(
+          content,
+          assessment.title
+        );
+
+        node(
+          'p',
+          'Орташа нәтиже: ' +
+          (assessment.average_percent ?? '—') +
+          '%',
+          row
+        );
+
+      }
+
+    } catch (error) {
+
+      content.replaceChildren();
+
+      node(
+        'p',
+        'Аналитиканы жүктеу мүмкін болмады: ' +
+        error.message,
+        content
+      );
+
+      throw error;
+
+    }
+
+  }
+);
+
+loadButton.style.background = '#4f46e5';
+loadButton.style.color = '#ffffff';
+loadButton.style.fontWeight = 'bold';
+  node(
+    'p',
+    'Аналитиканы көру үшін сүзгілерді таңдаңыз.',
+    content
+  );
+
+  actionButton(
+    panel,
+    'Кабинетті жабу',
+    async () => panel.remove()
+  );
+
+  panel.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+
+}
 </script>
 
 </body>

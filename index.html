@@ -561,6 +561,153 @@ body.sidebarEnabled footer {
 
 /* ===== SIDEBAR DESIGN END ===== */
 
+/* ===== HOME DASHBOARD DESIGN ===== */
+
+#teacherHome {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.dashboardWelcome {
+  margin-bottom: 24px;
+}
+
+.dashboardWelcome h2 {
+  font-size: 28px;
+  margin: 0 0 6px;
+}
+
+.dashboardWelcome p {
+  color: var(--muted);
+  margin: 0;
+}
+
+.dashboardStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.dashboardStat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: var(--shadow);
+}
+
+.dashboardStatIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  font-size: 24px;
+  margin-bottom: 16px;
+}
+
+.statPurple {
+  background: #ede9fe;
+  color: #7c3aed;
+}
+
+.statBlue {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.statOrange {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.statGreen {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.dashboardStatValue {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.dashboardStatLabel {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.dashboardPanel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
+}
+
+.dashboardPanel h3 {
+  margin: 0 0 16px;
+}
+
+.dashboardQuickActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dashboardQuickActions button {
+  padding: 16px;
+  margin: 0;
+  border-radius: 12px;
+}
+
+.dashboardRecentItem {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.dashboardRecentItem:last-child {
+  border-bottom: none;
+}
+
+@media (max-width: 1200px) {
+  .dashboardStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboardStats {
+    gap: 10px;
+  }
+
+  .dashboardStat {
+    padding: 14px;
+  }
+
+  .dashboardStatValue {
+    font-size: 26px;
+  }
+
+  .dashboardWelcome h2 {
+    font-size: 22px;
+  }
+
+  .dashboardQuickActions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== HOME DASHBOARD DESIGN END ===== */
+
 /* ===== PROFESSIONAL UI END ===== */
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/pdfmake.min.js"></script>
@@ -707,6 +854,139 @@ body.sidebarEnabled footer {
 </section>
 
 <div id="teacher" class="hidden">
+
+<!-- ===== v0.7.6 TEACHER HOME ===== -->
+
+<section id="teacherHome" class="hidden">
+
+  <div class="dashboardWelcome">
+
+    <h2 id="dashboardGreeting">
+      Қош келдіңіз! 👋
+    </h2>
+
+    <p>Мұғалімнің жеке басқару кабинеті</p>
+
+  </div>
+
+  <div class="dashboardStats">
+
+    <div class="dashboardStat">
+
+      <div class="dashboardStatIcon statPurple">
+        👥
+      </div>
+
+      <div class="dashboardStatValue"
+        id="dashboardClassCount">—</div>
+
+      <div class="dashboardStatLabel">
+        Сыныптар
+      </div>
+
+    </div>
+
+    <div class="dashboardStat">
+
+      <div class="dashboardStatIcon statBlue">
+        🎓
+      </div>
+
+      <div class="dashboardStatValue"
+        id="dashboardStudentCount">—</div>
+
+      <div class="dashboardStatLabel">
+        Оқушылар
+      </div>
+
+    </div>
+
+    <div class="dashboardStat">
+
+      <div class="dashboardStatIcon statOrange">
+        📝
+      </div>
+
+      <div class="dashboardStatValue"
+        id="dashboardAssessmentCount">—</div>
+
+      <div class="dashboardStatLabel">
+        БЖБ / ТЖБ
+      </div>
+
+    </div>
+
+    <div class="dashboardStat">
+
+      <div class="dashboardStatIcon statGreen">
+        📊
+      </div>
+
+      <div class="dashboardStatValue"
+        id="dashboardQuality">—</div>
+
+      <div class="dashboardStatLabel">
+        Білім сапасы
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="dashboardPanel">
+
+    <h3>⚡ Жылдам әрекеттер</h3>
+
+    <div class="dashboardQuickActions">
+
+      <button type="button"
+        id="dashboardCreateAssessment">
+        + БЖБ / ТЖБ құру
+      </button>
+
+      <button type="button"
+        id="dashboardCreateClass"
+        class="secondary">
+        + Жаңа сынып қосу
+      </button>
+
+      <button type="button"
+        id="dashboardOpenResults">
+        📋 Нәтижелерді көру
+      </button>
+
+      <button type="button"
+        id="dashboardOpenAnalytics">
+        📊 Аналитика
+      </button>
+
+    </div>
+
+  </div>
+
+  <div class="dashboardPanel">
+
+    <h3>📝 Соңғы бағалау жұмыстары</h3>
+
+    <div id="dashboardRecent">
+      Деректер әлі жүктелген жоқ.
+    </div>
+
+  </div>
+
+  <div class="dashboardPanel">
+
+    <h3>📈 Білім сапасының динамикасы</h3>
+
+    <div id="dashboardChart">
+      Деректер әлі жүктелген жоқ.
+    </div>
+
+  </div>
+
+</section>
+
+<!-- ===== TEACHER HOME END ===== -->
 
 <section>
 <h2>Мұғалімнің жеке кабинеті</h2>
@@ -8282,6 +8562,572 @@ selectSidebarPage('home');
 updateSidebarVisibility();
 
 // ===== SIDEBAR CONTROL END =====
+
+// ===== v0.7.6 DASHBOARD DATA =====
+
+let dashboardLoadVersion = 0;
+
+async function loadTeacherHome() {
+
+  const version = ++dashboardLoadVersion;
+
+  if (
+    !user ||
+    !profile ||
+    profile.role !== 'teacher' ||
+    recoveryActive ||
+    $('teacher').classList.contains('hidden')
+  ) return;
+
+  const currentUserId = user.id;
+
+  const fullName =
+    (profile.full_name || '').trim();
+
+  $('dashboardGreeting').textContent =
+    fullName
+      ? `Қош келдіңіз, ${fullName}! 👋`
+      : 'Қош келдіңіз! 👋';
+
+  const statIds = [
+    'dashboardClassCount',
+    'dashboardStudentCount',
+    'dashboardAssessmentCount',
+    'dashboardQuality'
+  ];
+
+  statIds.forEach(id => {
+    $(id).textContent = '—';
+  });
+
+  $('dashboardRecent').textContent =
+    'Жүктелуде...';
+
+  $('dashboardChart').textContent =
+    'Жүктелуде...';
+
+  function isCurrent() {
+
+    return (
+      version === dashboardLoadVersion &&
+      user &&
+      user.id === currentUserId &&
+      profile &&
+      profile.role === 'teacher' &&
+      !recoveryActive &&
+      !$('teacher').classList.contains('hidden')
+    );
+
+  }
+
+  try {
+
+    const data = check(
+      await db.rpc('teacher_dashboard_stats')
+    );
+
+    if (!isCurrent()) return;
+
+    $('dashboardClassCount').textContent =
+      data.class_count ?? 0;
+
+    $('dashboardStudentCount').textContent =
+      data.student_count ?? 0;
+
+    $('dashboardAssessmentCount').textContent =
+      data.assessment_count ?? 0;
+
+    $('dashboardQuality').textContent =
+      data.quality == null
+        ? '—'
+        : `${data.quality}%`;
+
+    const recent = $('dashboardRecent');
+
+    recent.replaceChildren();
+
+    const assessments =
+      data.recent_assessments || [];
+
+    if (!assessments.length) {
+
+      recent.textContent =
+        'Бағалау жұмыстары әлі жоқ.';
+
+    }
+
+    for (const r of assessments) {
+
+      const card = document.createElement('div');
+
+      card.className = 'dashboardRecentItem';
+
+      const title = document.createElement('strong');
+
+      title.textContent = r.title;
+
+      const details = document.createElement('div');
+
+      const type =
+        r.assessment_type === 'BJB'
+          ? 'БЖБ'
+          : 'ТЖБ';
+
+      const status = {
+        draft: 'Жоба',
+        published: 'Жарияланған',
+        archived: 'Мұрағат'
+      }[r.status] || r.status;
+
+      details.textContent =
+        `${r.class_name} · ${type} · ` +
+        `${r.total_score} балл · ${status}`;
+
+      details.style.color = 'var(--muted)';
+
+      details.style.fontSize = '13px';
+
+      card.append(title, details);
+
+      recent.append(card);
+
+    }
+
+    renderDashboardChart(data.quality_trend || []);
+
+  } catch (error) {
+
+    if (!isCurrent()) return;
+
+    $('dashboardRecent').textContent =
+      'Статистиканы жүктеу мүмкін болмады.';
+
+    $('dashboardChart').textContent =
+      'Деректер жүктелмеді.';
+
+    console.error('Dashboard:', error);
+
+  }
+
+}
+
+const homePreviousDashboard = dashboard;
+
+dashboard = async function(u) {
+
+  await homePreviousDashboard(u);
+
+  await loadTeacherHome();
+
+};
+
+document.querySelector(
+  '.sidebarLink[data-page="home"]'
+).addEventListener('click', () => {
+
+  loadTeacherHome();
+
+});
+
+// ===== DASHBOARD DATA END =====
+
+// ===== DASHBOARD QUALITY CHART =====
+
+function renderDashboardChart(rows) {
+
+  const container = $('dashboardChart');
+
+  container.replaceChildren();
+
+  const data = (rows || []).filter(r =>
+    r.quality != null &&
+    Number.isFinite(Number(r.quality)) &&
+    Number(r.quality) >= 0 &&
+    Number(r.quality) <= 100
+  );
+
+  if (!data.length) {
+
+    container.textContent =
+      'Бекітілген нәтижелер әлі жоқ.';
+
+    return;
+
+  }
+
+  const ns = 'http://www.w3.org/2000/svg';
+
+  const width = Math.max(
+    600,
+    data.length * 95 + 80
+  );
+
+  const height = 280;
+
+  const left = 55;
+  const right = width - 30;
+  const top = 30;
+  const bottom = 210;
+
+  const wrapper = document.createElement('div');
+
+  wrapper.style.overflowX = 'auto';
+
+  const svg = document.createElementNS(ns, 'svg');
+
+  svg.setAttribute(
+    'viewBox',
+    `0 0 ${width} ${height}`
+  );
+
+  svg.setAttribute('width', '100%');
+
+  svg.setAttribute('role', 'img');
+
+  svg.setAttribute(
+    'aria-label',
+    'Білім сапасының динамикасы'
+  );
+
+  svg.style.minWidth = `${width}px`;
+
+  function draw(tag, attrs, text) {
+
+    const el = document.createElementNS(ns, tag);
+
+    for (const [key, value] of Object.entries(attrs)) {
+
+      el.setAttribute(key, value);
+
+    }
+
+    if (text !== undefined) {
+
+      el.textContent = text;
+
+    }
+
+    svg.append(el);
+
+    return el;
+
+  }
+
+  for (const percent of [0, 25, 50, 75, 100]) {
+
+    const y =
+      bottom - (percent / 100) * (bottom - top);
+
+    draw('line', {
+      x1: left,
+      y1: y,
+      x2: right,
+      y2: y,
+      stroke: 'var(--border)',
+      'stroke-dasharray': '5 5'
+    });
+
+    draw('text', {
+      x: left - 10,
+      y: y + 4,
+      fill: 'var(--muted)',
+      'font-size': 12,
+      'text-anchor': 'end'
+    }, `${percent}%`);
+
+  }
+
+  const points = data.map((r, i) => {
+
+    const x = data.length === 1
+      ? (left + right) / 2
+      : left + i * (right - left) / (data.length - 1);
+
+    const y =
+      bottom -
+      Number(r.quality) / 100 * (bottom - top);
+
+    return { x, y, row: r };
+
+  });
+
+  if (points.length > 1) {
+
+    const line = points
+      .map(p => `${p.x},${p.y}`)
+      .join(' ');
+
+    const area =
+      `${points[0].x},${bottom} ` +
+      line +
+      ` ${points[points.length - 1].x},${bottom}`;
+
+    draw('polygon', {
+      points: area,
+      fill: 'var(--primary)',
+      opacity: '0.08'
+    });
+
+    draw('polyline', {
+      points: line,
+      fill: 'none',
+      stroke: 'var(--primary)',
+      'stroke-width': 3,
+      'stroke-linejoin': 'round',
+      'stroke-linecap': 'round'
+    });
+
+  }
+
+  points.forEach((p, i) => {
+
+    const circle = draw('circle', {
+      cx: p.x,
+      cy: p.y,
+      r: 5,
+      fill: 'var(--primary)',
+      stroke: 'var(--surface)',
+      'stroke-width': 2
+    });
+
+    const tooltip =
+      document.createElementNS(ns, 'title');
+
+    tooltip.textContent =
+      `${p.row.title} — ${p.row.class_name}: ` +
+      `${p.row.quality}% ` +
+      `(${p.row.result_count} нәтиже)`;
+
+    circle.append(tooltip);
+
+    draw('text', {
+      x: p.x,
+      y: p.y - 13,
+      fill: 'var(--primary)',
+      'font-size': 13,
+      'font-weight': 700,
+      'text-anchor': 'middle'
+    }, `${p.row.quality}%`);
+
+    draw('text', {
+      x: p.x,
+      y: bottom + 25,
+      fill: 'var(--muted)',
+      'font-size': 12,
+      'text-anchor': 'middle'
+    }, `${i + 1}`);
+
+  });
+
+  wrapper.append(svg);
+
+  container.append(wrapper);
+
+  const legend = document.createElement('div');
+
+  legend.style.fontSize = '13px';
+  legend.style.color = 'var(--muted)';
+
+  data.forEach((r, i) => {
+
+    const item = document.createElement('div');
+
+    item.style.padding = '6px 0';
+
+    item.textContent =
+      `${i + 1}. ${r.title} · ${r.class_name} · ` +
+      `${r.quality}% (${r.result_count} нәтиже)`;
+
+    legend.append(item);
+
+  });
+
+  container.append(legend);
+
+  const note = document.createElement('p');
+
+  note.style.fontSize = '12px';
+  note.style.color = 'var(--muted)';
+
+  note.textContent =
+    'Соңғы 10 бағалау жұмысының бекітілген ' +
+    'қорытынды нәтижелері. Жұмыстар құрылу ' +
+    'уақыты бойынша реттелген.';
+
+  container.append(note);
+
+}
+
+// ===== DASHBOARD QUALITY CHART END =====
+
+// ===== DASHBOARD NAVIGATION =====
+
+function openTeacherHome() {
+
+  if (
+    !user ||
+    !profile ||
+    profile.role !== 'teacher' ||
+    recoveryActive ||
+    $('teacher').classList.contains('hidden')
+  ) return;
+
+  selectSidebarPage('home');
+
+  $('teacherHome').classList.remove('hidden');
+
+  loadTeacherHome();
+
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth'
+  });
+
+}
+
+function openTeacherSection(page, targetId) {
+
+  if (
+    !user ||
+    !profile ||
+    profile.role !== 'teacher' ||
+    recoveryActive ||
+    $('teacher').classList.contains('hidden')
+  ) return;
+
+  const target = $(targetId);
+
+  if (!target) {
+
+    msg('Бөлім табылмады.', true);
+
+    return;
+
+  }
+
+  selectSidebarPage(page);
+
+  $('teacherHome').classList.add('hidden');
+
+  target.scrollIntoView({
+    behavior: 'smooth',
+    block: 'center'
+  });
+
+}
+
+$('dashboardCreateClass').onclick = () => {
+
+  openTeacherSection('classes', 'cf');
+
+};
+
+$('dashboardCreateAssessment').onclick = () => {
+
+  openTeacherSection('assessments', 'af');
+
+};
+
+$('dashboardOpenResults').onclick = () => {
+
+  openTeacherSection('results', 'al');
+
+};
+
+$('dashboardOpenAnalytics').onclick = async () => {
+
+  try {
+
+    openTeacherSection(
+      'analytics',
+      'analyticsButtonContainer'
+    );
+
+    await openAnalyticsDashboard();
+
+  } catch (error) {
+
+    msg(error.message, true);
+
+  }
+
+};
+
+document.querySelectorAll('.sidebarLink')
+  .forEach(button => {
+
+    button.addEventListener('click', async () => {
+
+      if (button.disabled) return;
+
+      const page = button.dataset.page;
+
+      switch (page) {
+
+        case 'home':
+
+          $('teacherHome').classList.remove('hidden');
+
+          window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+          });
+
+          break;
+
+        case 'classes':
+
+          openTeacherSection('classes', 'cf');
+
+          break;
+
+        case 'assessments':
+
+          openTeacherSection('assessments', 'af');
+
+          break;
+
+        case 'results':
+
+          openTeacherSection('results', 'al');
+
+          break;
+
+        case 'analytics':
+
+          $('dashboardOpenAnalytics').click();
+
+          break;
+
+      }
+
+    });
+
+  });
+
+const navigationPreviousDashboard = dashboard;
+
+dashboard = async function(u) {
+
+  await navigationPreviousDashboard(u);
+
+  if (
+    user &&
+    profile &&
+    profile.role === 'teacher' &&
+    !recoveryActive &&
+    !$('teacher').classList.contains('hidden')
+  ) {
+
+    selectSidebarPage('home');
+
+    $('teacherHome').classList.remove('hidden');
+
+  }
+
+};
+
+// ===== DASHBOARD NAVIGATION END =====
 
 </script>
 

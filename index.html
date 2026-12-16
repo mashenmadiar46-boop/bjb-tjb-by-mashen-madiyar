@@ -288,6 +288,279 @@ footer {
 }
 
 /* ===== TOP NAVIGATION END ===== */
+
+/* ===== SIDEBAR DESIGN ===== */
+
+:root {
+  --sidebar-width: 250px;
+  --header-height: 78px;
+  --sidebar-bg: #0f172a;
+}
+
+#appSidebar {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  background: var(--sidebar-bg);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px;
+  overflow-y: auto;
+  z-index: 90;
+}
+
+.sidebarHeading {
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 12px 14px;
+  margin-top: 8px;
+}
+
+#sidebarNav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sidebarLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  margin: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebarLink span {
+  font-size: 18px;
+  width: 24px;
+  text-align: center;
+}
+
+.sidebarLink:hover:not(:disabled) {
+  background: #1e293b;
+  color: white;
+}
+
+.sidebarLink.active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 4px 12px #4f46e533;
+}
+
+.sidebarLink:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.sidebarBottom {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid #334155;
+}
+
+#sidebarLogout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  color: #fca5a5;
+  text-align: left;
+  font-size: 14px;
+  padding: 12px;
+}
+
+#sidebarLogout:hover {
+  background: #ffffff0d;
+}
+
+.sidebarVersion {
+  color: #64748b;
+  text-align: center;
+  font-size: 11px;
+  margin-top: 15px;
+}
+
+body.sidebarEnabled main {
+  margin-left: var(--sidebar-width);
+  max-width: none;
+  padding: 28px;
+}
+
+body.sidebarEnabled footer {
+  margin-left: var(--sidebar-width);
+}
+
+@media (max-width: 768px) {
+
+  #appSidebar {
+    position: static;
+    width: 100%;
+    max-height: none;
+  }
+
+  body.sidebarEnabled main {
+    margin-left: 0;
+    padding: 12px;
+  }
+
+  body.sidebarEnabled footer {
+    margin-left: 0;
+  }
+
+}
+
+/* ===== SIDEBAR DESIGN END ===== */
+
+/* ===== SIDEBAR DESIGN ===== */
+
+:root {
+  --sidebar-width: 250px;
+  --header-height: 78px;
+  --sidebar-bg: #0f172a;
+}
+
+#appSidebar {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  background: var(--sidebar-bg);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px;
+  overflow-y: auto;
+  z-index: 90;
+}
+
+.sidebarHeading {
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 12px 14px;
+  margin-top: 8px;
+}
+
+#sidebarNav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sidebarLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  margin: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebarLink span {
+  font-size: 18px;
+  width: 24px;
+  text-align: center;
+}
+
+.sidebarLink:hover:not(:disabled) {
+  background: #1e293b;
+  color: white;
+}
+
+.sidebarLink.active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 4px 12px #4f46e533;
+}
+
+.sidebarLink:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.sidebarBottom {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid #334155;
+}
+
+#sidebarLogout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  color: #fca5a5;
+  text-align: left;
+  font-size: 14px;
+  padding: 12px;
+}
+
+#sidebarLogout:hover {
+  background: #ffffff0d;
+}
+
+.sidebarVersion {
+  color: #64748b;
+  text-align: center;
+  font-size: 11px;
+  margin-top: 15px;
+}
+
+body.sidebarEnabled main {
+  margin-left: var(--sidebar-width);
+  max-width: none;
+  padding: 28px;
+}
+
+body.sidebarEnabled footer {
+  margin-left: var(--sidebar-width);
+}
+
+@media (max-width: 768px) {
+
+  #appSidebar {
+    position: static;
+    width: 100%;
+    max-height: none;
+  }
+
+  body.sidebarEnabled main {
+    margin-left: 0;
+    padding: 12px;
+  }
+
+  body.sidebarEnabled footer {
+    margin-left: 0;
+  }
+
+}
+
+/* ===== SIDEBAR DESIGN END ===== */
+
 /* ===== PROFESSIONAL UI END ===== */
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/pdfmake.min.js"></script>
@@ -335,6 +608,78 @@ footer {
   </div>
 
 </header>
+
+<!-- ===== v0.7.6 SIDEBAR ===== -->
+
+<aside id="appSidebar" class="hidden">
+
+  <div class="sidebarHeading">
+    БАСҚАРУ ПАНЕЛІ
+  </div>
+
+  <nav id="sidebarNav" aria-label="Негізгі мәзір">
+
+    <button type="button" class="sidebarLink active"
+      data-page="home">
+      <span>🏠</span> Басты бет
+    </button>
+
+    <button type="button" class="sidebarLink"
+      data-page="classes">
+      <span>👥</span> Сыныптар
+    </button>
+
+    <button type="button" class="sidebarLink"
+      data-page="assessments">
+      <span>📝</span> БЖБ / ТЖБ
+    </button>
+
+    <button type="button" class="sidebarLink"
+      data-page="results">
+      <span>📋</span> Нәтижелер
+    </button>
+
+    <button type="button" class="sidebarLink"
+      data-page="analytics">
+      <span>📊</span> Аналитика
+    </button>
+
+    <div class="sidebarHeading">
+      ҚОСЫМША
+    </div>
+
+    <button type="button" class="sidebarLink"
+      data-page="calendar" disabled>
+      <span>📅</span> Күнтізбе
+    </button>
+
+    <button type="button" class="sidebarLink"
+      data-page="library" disabled>
+      <span>📚</span> Кітапхана
+    </button>
+
+    <button type="button" class="sidebarLink"
+      data-page="settings" disabled>
+      <span>⚙️</span> Баптаулар
+    </button>
+
+  </nav>
+
+  <div class="sidebarBottom">
+
+    <button type="button" id="sidebarLogout">
+      <span>🚪</span> Аккаунттан шығу
+    </button>
+
+    <div class="sidebarVersion">
+      v0.7.6 Development
+    </div>
+
+  </div>
+
+</aside>
+
+<!-- ===== SIDEBAR END ===== -->
 
 <main>
 
@@ -7820,6 +8165,124 @@ for (const id of ['teacher', 'student']) {
 updateHeaderProfile();
 
 // ===== HEADER PROFILE END =====
+
+// ===== v0.7.6 SIDEBAR CONTROL =====
+
+let activeSidebarPage = 'home';
+
+function updateSidebarVisibility() {
+
+  const sidebar = $('appSidebar');
+
+  if (!sidebar) return;
+
+  const teacherVisible =
+    !$('teacher').classList.contains('hidden');
+
+  const visible = Boolean(
+    user &&
+    profile &&
+    profile.role === 'teacher' &&
+    teacherVisible &&
+    !recoveryActive
+  );
+
+  sidebar.classList.toggle('hidden', !visible);
+
+  document.body.classList.toggle(
+    'sidebarEnabled',
+    visible
+  );
+
+  const logout = $('logout');
+
+  if (logout) {
+    logout.style.display = visible ? 'none' : '';
+  }
+
+}
+
+function selectSidebarPage(page) {
+
+  activeSidebarPage = page;
+
+  document.querySelectorAll('.sidebarLink')
+    .forEach(button => {
+
+      const active = button.dataset.page === page;
+
+      button.classList.toggle('active', active);
+
+      if (active) {
+        button.setAttribute('aria-current', 'page');
+      } else {
+        button.removeAttribute('aria-current');
+      }
+
+    });
+
+}
+
+document.querySelectorAll('.sidebarLink')
+  .forEach(button => {
+
+    button.addEventListener('click', () => {
+
+      if (button.disabled) return;
+
+      selectSidebarPage(button.dataset.page);
+
+    });
+
+  });
+
+$('sidebarLogout').addEventListener('click', () => {
+
+  $('logout').click();
+
+});
+
+const sidebarPreviousView = view;
+
+view = function(id) {
+
+  sidebarPreviousView(id);
+
+  updateSidebarVisibility();
+
+};
+
+const sidebarPreviousDashboard = dashboard;
+
+dashboard = async function(u) {
+
+  try {
+    await sidebarPreviousDashboard(u);
+  } finally {
+    updateSidebarVisibility();
+  }
+
+};
+
+const sidebarObserver = new MutationObserver(
+  updateSidebarVisibility
+);
+
+for (const id of ['teacher', 'student']) {
+
+  sidebarObserver.observe($(id), {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+
+}
+
+selectSidebarPage('home');
+
+updateSidebarVisibility();
+
+// ===== SIDEBAR CONTROL END =====
+
 </script>
 
 </body>

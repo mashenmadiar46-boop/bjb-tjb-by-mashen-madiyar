@@ -4278,7 +4278,876 @@ async function downloadStudentWord(submissionId) {
   }, 10000);
 
 }
-function classifyQuestionMastery(percent) {
+function calculateProgressTrend(results, field = 'percent') {
+
+  const valid = (Array.isArray(results) ? results : [])
+    .filter(r =>
+      r[field] !== null &&
+      r[field] !== undefined &&
+      r[field] !== '' &&
+      Number.isFinite(Number(r[field])) &&
+      Number(r[field]) >= 0 &&
+      Number(r[field]) <= 100
+    );
+
+  if (valid.length < 2) {
+    return {
+      status: 'insufficient',
+      label: 'Дерек жеткіліксіз',
+      color: '#64748b',
+      count: valid.length,
+      first: valid.length ? Number(valid[0][field]) : null,
+      last: valid.length ? Number(valid[0][field]) : null,
+      change: null
+    };
+  }
+
+  const first = Number(valid[0][field]);
+  const last = Number(valid[valid.length - 1][field]);
+
+  const change = Number((last - first).toFixed(2));
+
+  let status = 'stable';
+  let label = 'Тұрақты нәтиже';
+  let color = '#64748b';
+
+  if (change > 0) {
+    status = 'growth';
+    label = 'Өсу динамикасы';
+    color = '#16a34a';
+  }
+
+  if (change < 0) {
+    status = 'decline';
+    label = 'Төмендеу динамикасы';
+    color = '#dc2626';
+  }
+
+  return {
+    status,
+    label,
+    color,
+    count: valid.length,
+    first,
+    last,
+    change
+  };
+}
+function calculateClassProgress(data) {
+
+  const assessments = Array.isArray(data.assessments)
+    ? data.assessments
+    : [];
+
+  const students = Array.isArray(data.students)
+    ? data.students
+    : [];
+
+  const averageTrend = calculateProgressTrend(
+    assessments,
+    'average_percent'
+  );
+
+  const qualityTrend = calculateProgressTrend(
+    assessments,
+    'quality'
+  );
+
+  const performanceTrend = calculateProgressTrend(
+    assessments,
+    'performance'
+  );
+
+  const coverageTrend = calculateProgressTrend(
+    assessments,
+    'coverage'
+  );
+
+  const studentTrends = students.map(student => {
+
+    const trend = calculateProgressTrend(
+      student.results || []
+    );
+
+    return {
+      student_id: student.student_id,
+      student_name: student.student_name,
+      results: student.results || [],
+      ...trend
+    };
+
+  });
+
+  const groups = {
+    growth: 0,
+    decline: 0,
+    stable: 0,
+    insufficient: 0
+  };
+
+  studentTrends.forEach(student => {
+    groups[student.status]++;
+  });
+
+  return {
+    totalStudents: students.length,
+    totalAssessments: assessments.length,
+    averageTrend,
+    qualityTrend,
+    performanceTrend,
+    coverageTrend,
+    studentTrends,
+    groups
+  };
+}  
+ function calculateComparableProgress(data) {
+
+  const assessments = data.assessments || [];
+  const students = data.students || [];
+
+  const available = assessments.filter(a =>
+    Number(a.approved_students) > 0
+  );
+
+  if (available.length < 2) {
+    return {
+      available: false,
+      reason: 'Салыстыруға дерек жеткіліксіз',
+      count: 0
+    };
+  }
+
+  const first = available[0];
+  const last = available[available.length - 1];
+
+  const pairs = [];
+
+  for (const student of students) {
+
+    const results = student.results || [];
+
+    const start = results.find(r =>
+      r.assessment_id === first.assessment_id
+    );
+
+    const end = results.find(r =>
+      r.assessment_id === last.assessment_id
+    );
+
+    if (
+      !start ||
+      !end ||
+      start.percent == null ||
+      end.percent == null ||
+      start.percent === '' ||
+      end.percent === ''
+    ) continue;
+
+    const firstPercent = Number(start.percent);
+    const lastPercent = Number(end.percent);
+
+    if (
+      !Number.isFinite(firstPercent) ||
+      !Number.isFinite(lastPercent) ||
+      firstPercent < 0 ||
+      firstPercent > 100 ||
+      lastPercent < 0 ||
+      lastPercent > 100
+    ) continue;
+
+    pairs.push({
+      student_id: student.student_id,
+      student_name: student.student_name,
+      first: firstPercent,
+      last: lastPercent,
+      change: Number(
+        (lastPercent - firstPercent).toFixed(2)
+      )
+    });
+  }
+
+  if (!pairs.length) {
+    return {
+      available: false,
+      reason: 'Ортақ қатысушылар жоқ',
+      count: 0
+    };
+  }
+
+  const count = pairs.length;
+
+  const round = n => Number(n.toFixed(2));
+
+  const firstAverage =
+    pairs.reduce((sum, p) => sum + p.first, 0)
+    / count;
+
+  const lastAverage =
+    pairs.reduce((sum, p) => sum + p.last, 0)
+    / count;
+
+  const firstQuality =
+    pairs.filter(p => p.first >= 65).length
+    / count * 100;
+
+  const lastQuality =
+    pairs.filter(p => p.last >= 65).length
+    / count * 100;
+
+  const firstPerformance =
+    pairs.filter(p => p.first >= 40).length
+    / count * 100;
+
+  const lastPerformance =
+    pairs.filter(p => p.last >= 40).length
+    / count * 100;
+
+  return {
+    available: true,
+    count,
+    firstTitle: first.title,
+    lastTitle: last.title,
+
+    firstAverage: round(firstAverage),
+    lastAverage: round(lastAverage),
+    averageChange: round(
+      lastAverage - firstAverage
+    ),
+
+    firstQuality: round(firstQuality),
+    lastQuality: round(lastQuality),
+    qualityChange: round(
+      lastQuality - firstQuality
+    ),
+
+    firstPerformance: round(firstPerformance),
+    lastPerformance: round(lastPerformance),
+    performanceChange: round(
+      lastPerformance - firstPerformance
+    ),
+
+    growth: pairs.filter(p => p.change > 0).length,
+    decline: pairs.filter(p => p.change < 0).length,
+    stable: pairs.filter(p => p.change === 0).length,
+
+    students: pairs
+  };
+}
+  function generateProgressConclusion(data) {
+
+  const progress = calculateClassProgress(data);
+  const comparable = calculateComparableProgress(data);
+
+  const groups = progress.groups;
+
+  const conclusions = [];
+  const recommendations = [];
+
+  const formatChange = value =>
+    (value > 0 ? '+' : '') + value + ' п.т.';
+
+  conclusions.push(
+    'Сыныптағы оқушылар саны: ' +
+    progress.totalStudents
+  );
+
+  conclusions.push(
+    'Талданған бағалаулар саны: ' +
+    progress.totalAssessments
+  );
+
+  conclusions.push(
+    'Өсу динамикасы: ' + groups.growth + ' оқушы.'
+  );
+
+  conclusions.push(
+    'Төмендеу динамикасы: ' + groups.decline + ' оқушы.'
+  );
+
+  conclusions.push(
+    'Тұрақты нәтиже: ' + groups.stable + ' оқушы.'
+  );
+
+  conclusions.push(
+    'Дерек жеткіліксіз: ' +
+    groups.insufficient + ' оқушы.'
+  );
+
+  if (comparable.available) {
+
+    conclusions.push(
+      'Ортақ қатысушылар саны: ' +
+      comparable.count
+    );
+
+    conclusions.push(
+      'Орташа нәтиженің өзгерісі: ' +
+      formatChange(comparable.averageChange)
+    );
+
+    conclusions.push(
+      'Білім сапасының өзгерісі: ' +
+      formatChange(comparable.qualityChange)
+    );
+
+    conclusions.push(
+      'Үлгерімнің өзгерісі: ' +
+      formatChange(comparable.performanceChange)
+    );
+
+  } else {
+
+    conclusions.push(comparable.reason);
+
+  }
+
+  if (groups.growth > 0) {
+
+    recommendations.push(
+      'Нәтижесі жоғарылаған оқушыларға ' +
+      'деңгейіне сай күрделендірілген тапсырмалар ұсыну.'
+    );
+
+  }
+
+  if (groups.decline > 0) {
+
+    recommendations.push(
+      'Нәтижесі төмендеген оқушылардың ' +
+      'жауаптарын жеке талдап, қиындықтарын анықтау.'
+    );
+
+    recommendations.push(
+      'Қажет болған жағдайда жеке қолдау ' +
+      'және қайталау тапсырмаларын ұйымдастыру.'
+    );
+
+  }
+
+  if (groups.stable > 0) {
+
+    recommendations.push(
+      'Нәтижесі тұрақты оқушылардың меңгеру ' +
+      'деңгейіне сәйкес тапсырмалар дайындау.'
+    );
+
+  }
+
+  if (groups.insufficient > 0) {
+
+    recommendations.push(
+      'Дерегі жеткіліксіз оқушылардың ' +
+      'бағалау нәтижелерін толықтыру.'
+    );
+
+  }
+
+  recommendations.push(
+    'Бағалау тапсырмаларының күрделілігін, ' +
+    'оқу мақсаттарын және қатысу көрсеткіштерін ескеру.'
+  );
+
+  return {
+
+    progress,
+    comparable,
+
+    conclusions,
+    recommendations,
+
+    disclaimer:
+      'Бұл автоматты статистикалық талдау. ' +
+      'Педагогикалық қорытындыны мұғалім нақтылайды.'
+
+  };
+}
+  async function downloadProgressExcel(
+  classId,
+  subjectId,
+  quarter = null,
+  assessmentType = null
+) {
+
+  if (!window.XLSX) {
+    throw new Error('Excel кітапханасы жүктелмеді');
+  }
+
+  const data = check(await db.rpc(
+    'class_progress_analytics',
+    {
+      p_class_id: classId,
+      p_subject_id: subjectId,
+      p_quarter: quarter,
+      p_assessment_type: assessmentType
+    }
+  ));
+
+  const report = generateProgressConclusion(data);
+  const progress = report.progress;
+  const comparable = report.comparable;
+
+  const workbook = XLSX.utils.book_new();
+
+  const assessments = data.assessments || [];
+
+  // 1. Сыныптың жалпы динамикасы
+
+  const classRows = [
+
+    ['СЫНЫПТЫҢ ЖАЛПЫ ДИНАМИКАСЫ'],
+
+    [],
+
+    [
+      '№',
+      'Бағалау атауы',
+      'Түрі',
+      'Тоқсан',
+      'Барлық оқушылар',
+      'Бағаланғандар',
+      'Орташа нәтиже (%)',
+      'Білім сапасы (%)',
+      'Үлгерім (%)',
+      'Қамтылым (%)'
+    ]
+
+  ];
+
+  assessments.forEach((a, i) => {
+
+    classRows.push([
+      i + 1,
+      a.title,
+      a.assessment_type,
+      a.quarter,
+      a.total_students,
+      a.approved_students,
+      a.average_percent,
+      a.quality,
+      a.performance,
+      a.coverage
+    ]);
+
+  });
+
+  const classSheet =
+    XLSX.utils.aoa_to_sheet(classRows);
+
+  classSheet['!cols'] = [
+    {wch:6},
+    {wch:35},
+    {wch:12},
+    {wch:10},
+    {wch:22},
+    {wch:20},
+    {wch:24},
+    {wch:22},
+    {wch:18},
+    {wch:18}
+  ];
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    classSheet,
+    'Сынып динамикасы'
+  );
+
+  // 2. Оқушылардың жеке динамикасы
+
+  const studentRows = [
+
+    ['ОҚУШЫЛАРДЫҢ ЖЕКЕ ДИНАМИКАСЫ'],
+
+    [],
+
+    [
+      '№',
+      'Оқушының аты-жөні',
+
+      ...assessments.map(
+        (a, i) => (i + 1) + '. ' + a.title + ' (%)'
+      ),
+
+      'Алғашқы нәтиже (%)',
+      'Соңғы нәтиже (%)',
+      'Өзгеріс (п.т.)',
+      'Динамика'
+    ]
+
+  ];
+
+  progress.studentTrends.forEach((s, i) => {
+
+    const values = assessments.map(a => {
+
+      const result = s.results.find(
+        r => r.assessment_id === a.assessment_id
+      );
+
+      return result?.percent ?? null;
+
+    });
+
+    studentRows.push([
+
+      i + 1,
+      s.student_name,
+
+      ...values,
+
+      s.first,
+      s.last,
+      s.change,
+      s.label
+
+    ]);
+
+  });
+
+  const studentSheet =
+    XLSX.utils.aoa_to_sheet(studentRows);
+
+  studentSheet['!cols'] = [
+
+    {wch:6},
+    {wch:35},
+
+    ...assessments.map(() => ({wch:25})),
+
+    {wch:24},
+    {wch:24},
+    {wch:20},
+    {wch:28}
+
+  ];
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    studentSheet,
+    'Оқушы динамикасы'
+  );
+
+  // 3. Салыстырмалы аналитика
+
+  const comparisonRows = [
+
+    ['САЛЫСТЫРМАЛЫ АНАЛИТИКА'],
+
+    []
+
+  ];
+
+  if (comparable.available) {
+
+    comparisonRows.push(
+
+      ['Алғашқы бағалау', comparable.firstTitle],
+      ['Соңғы бағалау', comparable.lastTitle],
+      ['Ортақ қатысушылар', comparable.count],
+
+      [],
+
+      [
+        'Көрсеткіш',
+        'Алғашқы (%)',
+        'Соңғы (%)',
+        'Өзгеріс (п.т.)'
+      ],
+
+      [
+        'Орташа нәтиже',
+        comparable.firstAverage,
+        comparable.lastAverage,
+        comparable.averageChange
+      ],
+
+      [
+        'Білім сапасы',
+        comparable.firstQuality,
+        comparable.lastQuality,
+        comparable.qualityChange
+      ],
+
+      [
+        'Үлгерім',
+        comparable.firstPerformance,
+        comparable.lastPerformance,
+        comparable.performanceChange
+      ],
+
+      [],
+
+      ['Өсу', comparable.growth],
+      ['Төмендеу', comparable.decline],
+      ['Тұрақты', comparable.stable],
+
+      [],
+
+      [
+        'Оқушы',
+        'Алғашқы (%)',
+        'Соңғы (%)',
+        'Өзгеріс (п.т.)'
+      ]
+
+    );
+
+    comparable.students.forEach(s => {
+
+      comparisonRows.push([
+        s.student_name,
+        s.first,
+        s.last,
+        s.change
+      ]);
+
+    });
+
+  } else {
+
+    comparisonRows.push([comparable.reason]);
+
+  }
+
+  const comparisonSheet =
+    XLSX.utils.aoa_to_sheet(comparisonRows);
+
+  comparisonSheet['!cols'] = [
+    {wch:40},
+    {wch:35},
+    {wch:35},
+    {wch:22}
+  ];
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    comparisonSheet,
+    'Салыстырмалы талдау'
+  );
+
+  // 4. Педагогикалық қорытынды
+
+  const conclusionRows = [
+
+    ['ПЕДАГОГИКАЛЫҚ ҚОРЫТЫНДЫ'],
+
+    [],
+
+    ['ЖАЛПЫ ҚОРЫТЫНДЫ'],
+
+    ...report.conclusions.map(t => [t]),
+
+    [],
+
+    ['ПЕДАГОГИКАЛЫҚ ҰСЫНЫСТАР'],
+
+    ...report.recommendations.map(t => [t]),
+
+    [],
+
+    ['ЕСКЕРТУ'],
+
+    [report.disclaimer],
+
+    ['Есеп сыныптың қазіргі құрамына негізделген.'],
+
+    ['Білім сапасының статистикалық шегі: 65%.'],
+
+    ['Үлгерімнің статистикалық шегі: 40%.'],
+
+    ['Бекітілмеген нәтижелер есепке алынбайды.']
+
+  ];
+
+  const conclusionSheet =
+    XLSX.utils.aoa_to_sheet(conclusionRows);
+
+  conclusionSheet['!cols'] = [
+    {wch:110}
+  ];
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    conclusionSheet,
+    'Педагогикалық қорытынды'
+  );
+
+  const fileName =
+    'БЖБ_ТЖБ_Динамика_' +
+    new Date().toISOString().slice(0, 10) +
+    '.xlsx';
+
+  XLSX.writeFile(workbook, fileName);
+
+}
+  async function openProgressExport(parent) {
+
+  const old = parent.querySelector('.progress-export-panel');
+
+  if (old) {
+    old.remove();
+    return;
+  }
+
+  const panel = node('div', '', parent);
+
+  panel.className = 'item progress-export-panel';
+
+  node('h3', '📈 БЖБ / ТЖБ динамикасы', panel);
+
+  const classes = check(await db
+    .from('classes')
+    .select('id,name')
+    .eq('teacher_id', user.id)
+    .order('name'));
+
+  const subjects = check(await db
+    .from('subjects')
+    .select('id,name')
+    .order('name'));
+
+  node('label', 'Сыныпты таңдаңыз', panel);
+
+  const classSelect = node('select', '', panel);
+
+  opts(classSelect, classes);
+
+  node('label', 'Пәнді таңдаңыз', panel);
+
+  const subjectSelect = node('select', '', panel);
+
+  opts(subjectSelect, subjects);
+
+  node('label', 'Тоқсан', panel);
+
+  const quarterSelect = node('select', '', panel);
+
+  const allQuarter = node(
+    'option',
+    'Барлық тоқсан',
+    quarterSelect
+  );
+
+  allQuarter.value = '';
+
+  for (let i = 1; i <= 4; i++) {
+
+    const option = node(
+      'option',
+      i + '-тоқсан',
+      quarterSelect
+    );
+
+    option.value = String(i);
+
+  }
+
+  node('label', 'Бағалау түрі', panel);
+
+  const typeSelect = node('select', '', panel);
+
+  const types = [
+    ['', 'БЖБ және ТЖБ'],
+    ['BJB', 'Тек БЖБ'],
+    ['TJB', 'Тек ТЖБ']
+  ];
+
+  types.forEach(([value, title]) => {
+
+    const option = node(
+      'option',
+      title,
+      typeSelect
+    );
+
+    option.value = value;
+
+  });
+
+  const exportButton = actionButton(
+    panel,
+    '📊 Динамиканы Excel форматында жүктеу',
+    async () => {
+
+      if (!classSelect.value || !subjectSelect.value) {
+
+        throw new Error(
+          'Сынып пен пәнді таңдаңыз'
+        );
+
+      }
+
+      await downloadProgressExcel(
+        classSelect.value,
+        subjectSelect.value,
+        quarterSelect.value
+          ? Number(quarterSelect.value)
+          : null,
+        typeSelect.value || null
+      );
+
+      msg('Динамика есебі дайын');
+
+    }
+  );
+
+  exportButton.style.background = '#15803d';
+  exportButton.style.color = '#ffffff';
+
+  actionButton(
+    panel,
+    'Жабу',
+    async () => panel.remove()
+  );
+
+}
+  function installProgressButton() {
+
+  const teacherPanel = $('teacher');
+
+  if (!teacherPanel) return;
+
+  if ($('progressExportContainer')) return;
+
+  const container = node(
+    'div',
+    '',
+    teacherPanel
+  );
+
+  container.id = 'progressExportContainer';
+
+  container.className = 'item';
+
+  const button = actionButton(
+    container,
+    '📈 БЖБ / ТЖБ динамикасы',
+    async () => {
+
+      await openProgressExport(container);
+
+    }
+  );
+
+  button.style.background = '#2563eb';
+  button.style.color = '#ffffff';
+  button.style.width = '100%';
+
+}
+
+if (document.readyState === 'loading') {
+
+  document.addEventListener(
+    'DOMContentLoaded',
+    installProgressButton
+  );
+
+} else {
+
+  installProgressButton();
+
+}
+  function classifyQuestionMastery(percent) {
 
   if (
     percent === null ||

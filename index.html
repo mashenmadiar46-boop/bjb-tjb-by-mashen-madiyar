@@ -708,6 +708,187 @@ body.sidebarEnabled footer {
 
 /* ===== HOME DASHBOARD DESIGN END ===== */
 
+/* ===== CLASS MANAGEMENT DESIGN ===== */
+
+#teacherClassesPage {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.classPageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.classPageHeader h2 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.classPageHeader p {
+  margin: 5px 0 0;
+  color: var(--muted);
+}
+
+.classPageHeader button {
+  width: auto;
+  padding: 12px 20px;
+}
+
+.classCreatePanel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+#teacherClassesPage #cl {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+#teacherClassesPage #cl > .item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin: 0;
+  box-shadow: var(--shadow);
+  transition: box-shadow .2s;
+}
+
+#teacherClassesPage #cl > .item:hover {
+  box-shadow: 0 8px 24px rgba(15,23,42,.08);
+}
+
+.classCardHeader {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.classCardIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  background: #ede9fe;
+  border-radius: 14px;
+  font-size: 26px;
+  flex-shrink: 0;
+}
+
+.classCardTitle {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.classCardSubtitle {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.classJoinCode {
+  background: var(--background);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+
+.classJoinCode strong {
+  font-size: 20px;
+  letter-spacing: 2px;
+  color: var(--primary);
+}
+
+.classCardActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.classCardActions button {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+
+  .classPageHeader {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .classPageHeader h2 {
+    font-size: 23px;
+  }
+
+  .classPageHeader button {
+    width: 100%;
+  }
+
+  .classCreatePanel {
+    padding: 16px;
+  }
+
+  #teacherClassesPage #cl {
+    grid-template-columns: 1fr;
+  }
+
+}
+
+#classStudentsPanel {
+  margin-top: 24px;
+  scroll-margin-top: 100px;
+}
+
+.classStudentRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.classStudentAvatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e0e7ff;
+  color: #4f46e5;
+  font-size: 18px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.classStudentRow > span {
+  color: var(--muted);
+  min-width: 24px;
+}
+
+.classStudentRow strong {
+  overflow-wrap: anywhere;
+}
+
+/* ===== CLASS MANAGEMENT DESIGN END ===== */
+
 /* ===== PROFESSIONAL UI END ===== */
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/pdfmake.min.js"></script>
@@ -987,6 +1168,47 @@ body.sidebarEnabled footer {
 </section>
 
 <!-- ===== TEACHER HOME END ===== -->
+
+<!-- ===== v0.7.6 CLASSES PAGE ===== -->
+
+<section id="teacherClassesPage" class="hidden">
+
+  <div class="classPageHeader">
+
+    <div>
+
+      <h2>Менің сыныптарым</h2>
+
+      <p>Сыныптар мен оқушыларды басқару</p>
+
+    </div>
+
+    <button type="button" id="toggleClassCreate">
+      + Жаңа сынып қосу
+    </button>
+
+  </div>
+
+  <div id="classCreatePanel"
+    class="classCreatePanel hidden">
+
+    <h3>Жаңа сынып құру</h3>
+
+    <div id="classCreateMount"></div>
+
+    <button type="button"
+      id="cancelClassCreate"
+      class="secondary">
+      Болдырмау
+    </button>
+
+  </div>
+
+  <div id="classListMount"></div>
+
+</section>
+
+<!-- ===== CLASSES PAGE END ===== -->
 
 <section>
 <h2>Мұғалімнің жеке кабинеті</h2>
@@ -9128,6 +9350,552 @@ dashboard = async function(u) {
 };
 
 // ===== DASHBOARD NAVIGATION END =====
+
+// ===== v0.7.6 CLASS MANAGEMENT =====
+
+function installClassManagement() {
+
+  const page = $('teacherClassesPage');
+
+  const classForm = $('cf');
+
+  const classList = $('cl');
+
+  const createMount = $('classCreateMount');
+
+  const listMount = $('classListMount');
+
+  if (
+    !page ||
+    !classForm ||
+    !classList ||
+    !createMount ||
+    !listMount
+  ) {
+
+    console.error(
+      'Сыныптар бөлімінің элементтері табылмады.'
+    );
+
+    return;
+
+  }
+
+  const oldSection =
+    classForm.closest('section');
+
+  createMount.append(classForm);
+
+  listMount.append(classList);
+
+  if (oldSection && oldSection !== page) {
+
+    oldSection.id = 'legacyTeacherSection';
+
+  }
+
+  $('toggleClassCreate').onclick = () => {
+
+    const panel = $('classCreatePanel');
+
+    panel.classList.toggle('hidden');
+
+    if (!panel.classList.contains('hidden')) {
+
+      $('cn').focus();
+
+    }
+
+  };
+
+  $('cancelClassCreate').onclick = () => {
+
+    $('classCreatePanel').classList.add('hidden');
+
+  };
+
+}
+
+installClassManagement();
+
+// ===== CLASS MANAGEMENT END =====
+
+// ===== PROFESSIONAL CLASS CARDS =====
+
+let classLoadVersion = 0;
+
+classes = async function() {
+
+  const version = ++classLoadVersion;
+
+  if (!user || profile?.role !== 'teacher') return;
+
+  const teacherId = user.id;
+
+  const rows = check(
+    await db.from('classes')
+      .select('id,name,join_code')
+      .eq('teacher_id', teacherId)
+      .order('name')
+  );
+
+  function isCurrent() {
+
+    return (
+      version === classLoadVersion &&
+      user?.id === teacherId &&
+      profile?.role === 'teacher'
+    );
+
+  }
+
+  if (!isCurrent()) return;
+
+  opts($('ac'), rows);
+
+  const list = $('cl');
+
+  list.replaceChildren();
+
+  if (!rows.length) {
+
+    node(
+      'p',
+      'Әзірге сыныптар жоқ. Жаңа сынып қосыңыз.',
+      list
+    );
+
+    return;
+
+  }
+
+  for (const r of rows) {
+
+    if (!isCurrent()) return;
+
+    const card = node('div', '', list);
+
+    card.className = 'item';
+
+    card.dataset.classId = r.id;
+
+    const header = node('div', '', card);
+
+    header.className = 'classCardHeader';
+
+    const icon = node('div', '👥', header);
+
+    icon.className = 'classCardIcon';
+
+    const info = node('div', '', header);
+
+    const title = node('div', r.name, info);
+
+    title.className = 'classCardTitle';
+
+    const subtitle = node(
+      'div',
+      'Оқушылар саны жүктелуде...',
+      info
+    );
+
+    subtitle.className = 'classCardSubtitle';
+
+    const codeBox = node('div', '', card);
+
+    codeBox.className = 'classJoinCode';
+
+    node(
+      'div',
+      'Сыныпқа қосылу коды',
+      codeBox
+    );
+
+    node('strong', r.join_code || '—', codeBox);
+
+    const actions = node('div', '', card);
+
+    actions.className = 'classCardActions';
+
+    const copyButton = node(
+      'button',
+      '📋 Кодты көшіру',
+      actions
+    );
+
+    copyButton.type = 'button';
+
+    copyButton.className = 'secondary';
+
+    copyButton.disabled = !r.join_code;
+
+    copyButton.onclick = async () => {
+
+      try {
+
+        await navigator.clipboard.writeText(
+          r.join_code
+        );
+
+        msg('Қосылу коды көшірілді.');
+
+      } catch {
+
+        msg('Кодты қолмен көшіріңіз.', true);
+
+      }
+
+    };
+
+    const studentsButton = node(
+      'button',
+      '👥 Оқушыларды көру',
+      actions
+    );
+
+    studentsButton.type = 'button';
+
+    studentsButton.className = 'classStudentsButton';
+
+    studentsButton.disabled = false;
+
+studentsButton.onclick = () => {
+
+  showClassStudents(r.id, r.name);
+
+};
+
+    const count = await db
+      .from('class_members')
+      .select('*', {
+        count: 'exact',
+        head: true
+      })
+      .eq('class_id', r.id);
+
+    if (!isCurrent()) return;
+
+    subtitle.textContent =
+      count.error
+        ? 'Оқушылар саны қолжетімсіз'
+        : `${count.count ?? 0} оқушы`;
+
+  }
+
+};
+
+// ===== PROFESSIONAL CLASS CARDS END =====
+
+// ===== CLASS STUDENTS PANEL =====
+
+let classStudentsRequest = 0;
+
+async function showClassStudents(classId, className) {
+
+  if (!user || profile?.role !== 'teacher') return;
+
+  const request = ++classStudentsRequest;
+
+  const teacherId = user.id;
+
+  $('classStudentsPanel')?.remove();
+
+  const panel = node(
+    'section',
+    '',
+    $('teacherClassesPage')
+  );
+
+  panel.id = 'classStudentsPanel';
+
+  node('h2', `${className} сыныбы`, panel);
+
+  const summary = node(
+    'p',
+    'Оқушылар жүктелуде...',
+    panel
+  );
+
+  const close = node(
+    'button',
+    'Жабу',
+    panel
+  );
+
+  close.type = 'button';
+
+  close.className = 'secondary';
+
+  close.onclick = () => {
+
+    classStudentsRequest++;
+
+    panel.remove();
+
+  };
+
+  const content = node('div', '', panel);
+
+  panel.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+
+  try {
+
+    const students = check(
+      await db.rpc('teacher_class_students', {
+        p_class_id: classId
+      })
+    ) || [];
+
+    if (
+      request !== classStudentsRequest ||
+      user?.id !== teacherId ||
+      profile?.role !== 'teacher' ||
+      !panel.isConnected
+    ) return;
+
+    summary.textContent =
+      `Барлығы: ${students.length} оқушы`;
+
+    if (!students.length) {
+
+      content.textContent =
+        'Бұл сыныпта оқушылар әлі жоқ.';
+
+      return;
+
+    }
+
+    const search = document.createElement('input');
+
+    search.type = 'search';
+
+    search.placeholder = 'Оқушыны іздеу...';
+
+    search.setAttribute(
+      'aria-label',
+      'Оқушыны іздеу'
+    );
+
+    content.append(search);
+
+    const list = node('div', '', content);
+
+    function renderStudents() {
+
+      const query =
+        search.value.trim().toLocaleLowerCase();
+
+      const filtered = students.filter(s =>
+        (s.full_name || '')
+          .toLocaleLowerCase()
+          .includes(query)
+      );
+
+      list.replaceChildren();
+
+      if (!filtered.length) {
+
+        node(
+          'p',
+          'Оқушы табылмады.',
+          list
+        );
+
+        return;
+
+      }
+
+      filtered.forEach((s, i) => {
+
+        const row = node('div', '', list);
+
+        row.className = 'classStudentRow';
+
+        node('span', `${i + 1}.`, row);
+
+        const avatar = node(
+          'div',
+          (s.full_name || '?')
+            .trim()
+            .charAt(0)
+            .toUpperCase() || '?',
+          row
+        );
+
+        avatar.className = 'classStudentAvatar';
+
+        const info = node('div', '', row);
+
+        node(
+          'strong',
+          s.full_name || 'Аты көрсетілмеген',
+          info
+        );
+
+        const role = node(
+          'div',
+          'Сынып мүшесі',
+          info
+        );
+
+        role.className = 'classCardSubtitle';
+
+      });
+
+    }
+
+    search.addEventListener(
+      'input',
+      renderStudents
+    );
+
+    renderStudents();
+
+  } catch (error) {
+
+    if (
+      request !== classStudentsRequest ||
+      user?.id !== teacherId ||
+      !panel.isConnected
+    ) return;
+
+    summary.textContent =
+      'Оқушылар тізімін жүктеу мүмкін болмады.';
+
+    console.error(error);
+
+  }
+
+}
+
+// ===== CLASS STUDENTS PANEL END =====
+
+// ===== CLASS PAGE NAVIGATION =====
+
+function closeClassStudentsPanel() {
+
+  classStudentsRequest++;
+
+  $('classStudentsPanel')?.remove();
+
+}
+
+function openClassesPage(createNew = false) {
+
+  if (
+    !user ||
+    profile?.role !== 'teacher' ||
+    recoveryActive ||
+    $('teacher').classList.contains('hidden')
+  ) return;
+
+  selectSidebarPage('classes');
+
+  $('teacherHome').classList.add('hidden');
+
+  $('teacherClassesPage').classList.remove('hidden');
+
+  closeClassStudentsPanel();
+
+  $('classCreatePanel').classList.toggle(
+    'hidden',
+    !createNew
+  );
+
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth'
+  });
+
+  if (createNew) {
+
+    $('cn').focus();
+
+  }
+
+}
+
+function closeClassesPage() {
+
+  $('teacherClassesPage').classList.add('hidden');
+
+  $('classCreatePanel').classList.add('hidden');
+
+  closeClassStudentsPanel();
+
+}
+
+const classPreviousSelectPage = selectSidebarPage;
+
+selectSidebarPage = function(page) {
+
+  classPreviousSelectPage(page);
+
+  if (page !== 'classes') {
+
+    closeClassesPage();
+
+  }
+
+};
+
+const classPreviousOpenSection = openTeacherSection;
+
+openTeacherSection = function(page, targetId) {
+
+  if (page === 'classes') {
+
+    openClassesPage(false);
+
+    return;
+
+  }
+
+  closeClassesPage();
+
+  classPreviousOpenSection(page, targetId);
+
+};
+
+$('dashboardCreateClass').onclick = () => {
+
+  openClassesPage(true);
+
+};
+
+const classPreviousView = view;
+
+view = function(id) {
+
+  classPreviousView(id);
+
+  if (id !== 'teacher') {
+
+    closeClassesPage();
+
+  }
+
+};
+
+const classPageObserver = new MutationObserver(() => {
+
+  if ($('teacher').classList.contains('hidden')) {
+
+    closeClassesPage();
+
+  }
+
+});
+
+classPageObserver.observe($('teacher'), {
+  attributes: true,
+  attributeFilter: ['class']
+});
+
+// ===== CLASS PAGE NAVIGATION END =====
 
 </script>
 

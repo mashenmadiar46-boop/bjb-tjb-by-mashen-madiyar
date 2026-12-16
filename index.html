@@ -28,6 +28,7 @@ input[type=checkbox]{width:auto}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/pdfmake.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/vfs_fonts.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx@9.5.1/dist/index.iife.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
 
@@ -1102,7 +1103,16 @@ async function showTeacherResults(id, parent) {
   const rows = check(await db.rpc('teacher_results_v2', {
     p_assessment_id: id
   }));
+const excelButton = actionButton(
+  panel,
+  '📊 Excel — сынып нәтижелерін жүктеу',
+  async () => {
+    await downloadClassExcel(id);
+  }
+);
 
+excelButton.style.background = '#15803d';
+excelButton.style.color = '#ffffff';
   if (!rows.length) {
     node('p', 'Әзірге тапсырған оқушы жоқ', panel);
   }
@@ -4266,6 +4276,199 @@ async function downloadStudentWord(submissionId) {
   setTimeout(() => {
     URL.revokeObjectURL(url);
   }, 10000);
+
+}
+async function downloadClassExcel(assessmentId) {
+
+  const data = check(
+    await db.rpc('export_class_results', {
+      p_assessment_id: assessmentId
+    })
+  );
+
+  if (!window.XLSX) {
+    throw new Error('Excel кітапханасы жүктелмеді');
+  }
+
+  const students = data.students || [];
+
+  const statusNames = {
+    approved: 'Бекітілген',
+    pending_review: 'Тексерілуде',
+    in_progress: 'Орындап жатыр',
+    not_submitted: 'Тапсырмаған'
+  };
+
+  const rows = [
+
+    ['БЖБ / ТЖБ by Mashen Madiyar'],
+    ['СЫНЫПТЫҢ БАҒАЛАУ НӘТИЖЕЛЕРІ'],
+    [],
+    ['Мұғалім', data.teacher_name],
+    ['Сынып', data.class_name],
+    ['Пән', data.subject_name || '—'],
+    ['Тапсырма', data.title],
+    ['Тоқсан', data.quarter ?? '—'],
+    ['Тақырып', data.topic || '—'],
+    ['Оқу мақсаты', data.learning_objective || '—'],
+    [],
+    [
+      '№',
+      'Оқушының аты-жөні',
+      'Әрекет №',
+      'Жинаған балл',
+      'Максималды балл',
+      'Нәтиже (%)',
+      'Мәртебесі'
+    ]
+
+  ];
+
+  students.forEach((s, index) => {
+
+    const approved = s.status === 'approved';
+
+    const score = approved && s.total_score != null
+      ? Number(s.total_score)
+      : null;
+
+    const maxScore = Number(s.max_score);
+
+    const percent = score !== null && maxScore > 0
+      ? score / maxScore
+      : null;
+
+    rows.push([
+      index + 1,
+      s.student_name,
+      s.attempt_number ?? '',
+      score ?? '',
+      maxScore,
+      percent ?? '',
+      statusNames[s.status] || s.status
+    ]);
+
+  });
+
+  const workbook = XLSX.utils.book_new();
+
+  const worksheet = XLSX.utils.aoa_to_sheet(rows);
+
+  worksheet['!cols'] = [
+    { wch: 6 },
+    { wch: 36 },
+    { wch: 14 },
+    { wch: 18 },
+    { wch: 22 },
+    { wch: 18 },
+    { wch: 24 }
+  ];
+
+  worksheet['!merges'] = [
+    XLSX.utils.decode_range('A1:G1'),
+    XLSX.utils.decode_range('A2:G2')
+  ];
+
+  students.forEach((s, index) => {
+
+    const cell = worksheet['F' + (index + 13)];
+
+    if (cell && cell.t === 'n') {
+      cell.z = '0.00%';
+    }
+
+  });
+
+  if (students.length > 0) {
+
+    worksheet['!autofilter'] = {
+      ref: 'A12:G' + (12 + students.length)
+    };
+
+  }
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    worksheet,
+    'Нәтижелер'
+  );
+
+  const approvedStudents = students.filter(
+    s => s.status === 'approved'
+  );
+
+  const validScores = approvedStudents.filter(
+    s => s.total_score != null
+  );
+
+  const averageScore = validScores.length
+    ? validScores.reduce(
+        (sum, s) => sum + Number(s.total_score),
+        0
+      ) / validScores.length
+    : null;
+
+  const statistics = [
+
+    ['СЫНЫПТЫҢ ЖАЛПЫ СТАТИСТИКАСЫ'],
+    [],
+    ['Көрсеткіш', 'Нәтиже'],
+
+    ['Барлық оқушылар', students.length],
+
+    ['Бекітілген нәтижелер',
+      approvedStudents.length],
+
+    ['Тексерілуде',
+      students.filter(
+        s => s.status === 'pending_review'
+      ).length],
+
+    ['Орындап жатыр',
+      students.filter(
+        s => s.status === 'in_progress'
+      ).length],
+
+    ['Тапсырмағандар',
+      students.filter(
+        s => s.status === 'not_submitted'
+      ).length],
+
+    ['Орташа балл',
+      averageScore === null
+        ? '—'
+        : Number(averageScore.toFixed(2))],
+
+    ['Максималды балл',
+      Number(data.max_score)]
+
+  ];
+
+  const statsSheet = XLSX.utils.aoa_to_sheet(
+    statistics
+  );
+
+  statsSheet['!cols'] = [
+    { wch: 36 },
+    { wch: 24 }
+  ];
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    statsSheet,
+    'Статистика'
+  );
+
+  const fileName = (
+    data.class_name + '_' +
+    data.subject_name + '_' +
+    data.title
+  ).replace(/[\\/:*?"<>|]/g, '_');
+
+  XLSX.writeFile(
+    workbook,
+    fileName + '.xlsx'
+  );
 
 }
 </script>

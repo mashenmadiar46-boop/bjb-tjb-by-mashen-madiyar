@@ -9517,6 +9517,52 @@ classes = async function() {
 
     actions.className = 'classCardActions';
 
+const deleteButton = node(
+  'button',
+  '🗑️ Сыныпты өшіру',
+  actions
+);
+
+deleteButton.type = 'button';
+deleteButton.className = 'danger';
+
+deleteButton.onclick = async () => {
+
+  const confirmed = confirm(
+    `"${r.name}" сыныбын өшіргіңіз келе ме?\n\n` +
+    'Бұл әрекетті кері қайтару мүмкін емес.'
+  );
+
+  if (!confirmed) return;
+
+  deleteButton.disabled = true;
+
+  try {
+
+    check(await db.rpc('delete_class', {
+      p_class_id: r.id
+    }));
+
+    closeClassStudentsPanel();
+
+    await classes();
+
+    msg('Сынып сәтті өшірілді!');
+
+  } catch (error) {
+
+    msg(error.message, true);
+
+    alert(error.message);
+
+  } finally {
+
+    deleteButton.disabled = false;
+
+  }
+
+};
+
 const renameButton = node(
   'button',
   '✏️ Атауын өзгерту',

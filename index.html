@@ -4278,7 +4278,108 @@ async function downloadStudentWord(submissionId) {
   }, 10000);
 
 }
-async function downloadClassExcel(assessmentId) {
+function calculateClassAnalytics(students) {
+
+  const approved = students.filter(s =>
+    s.status === 'approved' &&
+    s.total_score != null &&
+    Number.isFinite(Number(s.total_score)) &&
+    Number.isFinite(Number(s.max_score)) &&
+    Number(s.max_score) > 0 &&
+    Number(s.total_score) >= 0 &&
+    Number(s.total_score) <= Number(s.max_score)
+  );
+
+  const grades = {
+    5: 0,
+    4: 0,
+    3: 0,
+    2: 0
+  };
+
+  let totalGrades = 0;
+  let totalPercent = 0;
+
+  approved.forEach(s => {
+
+    const percent =
+      Number(s.total_score) /
+      Number(s.max_score) * 100;
+
+    let grade;
+
+    if (percent >= 85) {
+      grade = 5;
+    } else if (percent >= 65) {
+      grade = 4;
+    } else if (percent >= 40) {
+      grade = 3;
+    } else {
+      grade = 2;
+    }
+
+    grades[grade]++;
+
+    totalGrades += grade;
+    totalPercent += percent;
+
+  });
+
+  const count = approved.length;
+
+  const quality = count
+    ? (grades[5] + grades[4]) / count * 100
+    : null;
+
+  const performance = count
+    ? (grades[5] + grades[4] + grades[3])
+      / count * 100
+    : null;
+
+  return {
+
+    totalStudents: students.length,
+
+    approvedStudents: count,
+
+    pendingStudents: students.filter(
+      s => s.status === 'pending_review'
+    ).length,
+
+    inProgressStudents: students.filter(
+      s => s.status === 'in_progress'
+    ).length,
+
+    notSubmittedStudents: students.filter(
+      s => s.status === 'not_submitted'
+    ).length,
+
+    invalidResults: students.filter(
+      s => s.status === 'approved'
+    ).length - count,
+
+    grades: grades,
+
+    quality: quality,
+
+    performance: performance,
+
+    averageGrade: count
+      ? totalGrades / count
+      : null,
+
+    averagePercent: count
+      ? totalPercent / count
+      : null,
+
+    coverage: students.length
+      ? count / students.length * 100
+      : null
+
+  };
+
+}
+  async function downloadClassExcel(assessmentId) {
 
   const data = check(
     await db.rpc('export_class_results', {
@@ -4407,7 +4508,7 @@ async function downloadClassExcel(assessmentId) {
         0
       ) / validScores.length
     : null;
-
+const analytics = calculateClassAnalytics(students);
   const statistics = [
 
     ['СЫНЫПТЫҢ ЖАЛПЫ СТАТИСТИКАСЫ'],
@@ -4443,7 +4544,68 @@ async function downloadClassExcel(assessmentId) {
       Number(data.max_score)]
 
   ];
+statistics.push(
 
+  [],
+
+  ['БІЛІМ САПАСЫ ЖӘНЕ ҮЛГЕРІМ'],
+
+  ['Бағаланған оқушылар',
+    analytics.approvedStudents],
+
+  ['5 алған оқушылар',
+    analytics.grades[5]],
+
+  ['4 алған оқушылар',
+    analytics.grades[4]],
+
+  ['3 алған оқушылар',
+    analytics.grades[3]],
+
+  ['2 алған оқушылар',
+    analytics.grades[2]],
+
+  ['Білім сапасы (%)',
+    analytics.quality === null
+      ? '—'
+      : Number(analytics.quality.toFixed(2))],
+
+  ['Үлгерім (%)',
+    analytics.performance === null
+      ? '—'
+      : Number(analytics.performance.toFixed(2))],
+
+  ['Орташа шартты баға',
+    analytics.averageGrade === null
+      ? '—'
+      : Number(analytics.averageGrade.toFixed(2))],
+
+  ['Орташа нәтиже (%)',
+    analytics.averagePercent === null
+      ? '—'
+      : Number(analytics.averagePercent.toFixed(2))],
+
+  ['Бағалау қамтылымы (%)',
+    analytics.coverage === null
+      ? '—'
+      : Number(analytics.coverage.toFixed(2))],
+
+  ['Жарамсыз нәтижелер',
+    analytics.invalidResults],
+
+  [],
+
+  ['ШАРТТЫ БАҒАЛАУ ШКАЛАСЫ'],
+
+  ['5', '85–100%'],
+  ['4', '65–85%-дан төмен'],
+  ['3', '40–65%-дан төмен'],
+  ['2', '0–40%-дан төмен'],
+
+  ['Ескерту',
+    'Бұл статистикалық шкала ресми тоқсандық бағаны алмастырмайды.']
+
+);
   const statsSheet = XLSX.utils.aoa_to_sheet(
     statistics
   );

@@ -1310,17 +1310,41 @@ saveStatus.style.color = '#16803c';
     examPanel,
     'Тапсырманы аяқтау',
     async () => {
-      if (!confirm('Жауаптарды жібересіз бе?')) return;
+if (antiCheatBusy || antiCheatFinished) {
+  throw Error('Бақылау әрекетінің аяқталуын күтіңіз.');
+}
 
-      check(await db.rpc('submit_assessment', {
-        p_submission_id: attempt.submission_id,
-        p_answers: answers
-      }));
+if (!confirm('Жауаптарды жібересіз бе?')) return;
 
-      clearInterval(examTimer);
-      examTimer = null;
+      antiCheatBusy = true;
 
-      examPanel.replaceChildren();
+try {
+
+  await saveBeforeViolation();
+
+  check(await db.rpc('submit_assessment', {
+    p_submission_id: attempt.submission_id,
+    p_answers: structuredClone(answers)
+  }));
+
+  antiCheatFinished = true;
+
+} finally {
+
+  antiCheatBusy = false;
+
+}
+
+      antiCheatFinished = true;
+
+stopAntiCheat();
+
+clearInterval(autoSave);
+clearInterval(examTimer);
+
+examTimer = null;
+
+examPanel.replaceChildren();
       examPanel.classList.add('hidden');
       studentTasks.classList.remove('hidden');
 
@@ -1344,9 +1368,15 @@ saveStatus.style.color = '#16803c';
       String(seconds % 60).padStart(2,'0');
 
     if (seconds === 0) {
-      clearInterval(examTimer);
-      examTimer = null;
-      submit.disabled = true;
+  antiCheatFinished = true;
+
+  stopAntiCheat();
+
+  clearInterval(autoSave);
+  clearInterval(examTimer);
+
+  examTimer = null;
+  submit.disabled = true;
 
       examPanel.querySelectorAll('input,textarea,select,button')
         .forEach(el => el.disabled = true);
@@ -1358,7 +1388,7 @@ saveStatus.style.color = '#16803c';
         await loadStudentTasks();
       });
 
-      msg('Уақыт аяқталды. Жіберілмеген жауаптар сақталмады.', true);
+      msg('Уақыт аяқталды. Соңғы сақталған жауаптар жүйеде қалды, бірақ тапсырма жіберілген жоқ.', true);
     }
   }
 
@@ -1400,6 +1430,30 @@ questions.forEach((q, i) => {
 // Әр 5 секунд сайын жауаптарды сақтау
 
 let saving = false;
+let antiCheatBusy = false;
+let antiCheatFinished = false;
+
+async function saveBeforeViolation() {
+  while (saving) {
+    await new Promise(resolve =>
+      setTimeout(resolve, 100)
+    );
+  }
+
+  saving = true;
+
+  try {
+    return check(await db.rpc(
+      'save_exam_progress',
+      {
+        p_submission_id: attempt.submission_id,
+        p_answers: structuredClone(answers)
+      }
+    ));
+  } finally {
+    saving = false;
+  }
+}
 
 const autoSave = setInterval(async () => {
 
@@ -1408,7 +1462,7 @@ const autoSave = setInterval(async () => {
     return;
   }
 
-  if (saving) return;
+ if (saving || antiCheatBusy || antiCheatFinished) return;
 
   saving = true;
 
@@ -1440,6 +1494,153 @@ const autoSave = setInterval(async () => {
   }
 
 }, 5000);
+  // ===== ANTI-CHEAT v0.7.4 =====
+
+const antiCheatNotice = node('p', '', examPanel);
+
+antiCheatNotice.style.cssText = `
+  padding: 15px;
+  border-radius: 12px;
+  background: #fff7ed;
+  color: #92400e;
+  font-weight: bold;
+  display: none;
+`;
+
+timer.after(antiCheatNotice);
+
+function stopAntiCheat() {
+  document.removeEventListener(
+    'visibilitychange',
+    handleExamVisibility
+  );
+}
+
+async function handleExamVisibility() {
+
+  if (
+    examTimer === null ||
+    !saveStatus.isConnected ||
+    examPanel.classList.contains('hidden') ||
+    $('student').classList.contains('hidden') ||
+    antiCheatFinished
+  ) {
+    stopAntiCheat();
+    return;
+  }
+
+  if (!document.hidden || antiCheatBusy) return;
+
+  antiCheatBusy = true;
+
+  try {
+
+    await saveBeforeViolation();
+
+    if (examTimer === null || !saveStatus.isConnected) {
+      stopAntiCheat();
+      return;
+    }
+
+    const result = check(await db.rpc(
+      'register_exam_violation',
+      {
+        p_submission_id: attempt.submission_id,
+        p_event_type: 'tab_hidden'
+      }
+    ));
+if (
+  antiCheatFinished ||
+  examTimer === null ||
+  !saveStatus.isConnected
+) {
+  stopAntiCheat();
+  return;
+}
+    if (result.finished) {
+
+      antiCheatFinished = true;
+
+      stopAntiCheat();
+
+      clearInterval(examTimer);
+      clearInterval(autoSave);
+
+      examTimer = null;
+
+      examPanel.replaceChildren();
+
+      node('h2', 'Тапсырма аяқталды', examPanel);
+
+      node(
+        'p',
+        result.reason === 'anti_cheat'
+          ? 'Бақылау шегіне жеткендіктен тапсырма автоматты аяқталды.'
+          : 'Бұл тапсырма бұрын аяқталған.',
+        examPanel
+      );
+
+      actionButton(
+        examPanel,
+        'Кабинетке қайту',
+        async () => {
+
+          examPanel.replaceChildren();
+
+          examPanel.classList.add('hidden');
+
+          studentTasks.classList.remove('hidden');
+
+          await loadStudentTasks();
+          await loadStudentScores();
+
+        }
+      );
+
+      return;
+    }
+
+    if (result.mode === 'off') return;
+
+    antiCheatNotice.style.display = 'block';
+
+    if (result.mode === 'strict') {
+
+      antiCheatNotice.textContent =
+        '⚠ Ескерту: ' +
+        result.violation_count +
+        ' / ' + result.limit +
+        '. Тапсырма бетінен шықпаңыз!';
+
+    } else {
+
+      antiCheatNotice.textContent =
+        '⚠ Беттен ауысу тіркелді. Саны: ' +
+        result.violation_count;
+
+    }
+
+  } catch (e) {
+
+    antiCheatNotice.style.display = 'block';
+
+    antiCheatNotice.textContent =
+      'Бақылау әрекетін тіркеу мүмкін болмады. ' +
+      'Интернет байланысын тексеріңіз.';
+
+  } finally {
+
+    antiCheatBusy = false;
+
+  }
+}
+
+document.addEventListener(
+  'visibilitychange',
+  handleExamVisibility
+);
+
+// ===== ANTI-CHEAT СОҢЫ =====
 examTimer = setInterval(tick, 250);
   tick();
   examPanel.scrollIntoView({behavior:'smooth'});
@@ -3160,7 +3361,7 @@ const versionFooter =
 if (versionFooter) {
 
   versionFooter.textContent =
-    'БЖБ / ТЖБ by Mashen Madiyar · v0.7.3 Beta · 2026';
+    'БЖБ / ТЖБ by Mashen Madiyar · v0.7.4 Beta · 2026';
 
 }
 

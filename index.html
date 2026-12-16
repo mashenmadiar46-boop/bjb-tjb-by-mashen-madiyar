@@ -29,6 +29,7 @@ input[type=checkbox]{width:auto}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/vfs_fonts.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx@9.5.1/dist/index.iife.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 </head>
 <body>
 
@@ -1113,6 +1114,18 @@ const excelButton = actionButton(
 
 excelButton.style.background = '#15803d';
 excelButton.style.color = '#ffffff';
+  const zipButton = actionButton(
+  panel,
+  '📦 Жаппай жүктеу — ZIP',
+  async () => {
+
+    openZIPExport(id, panel);
+
+  }
+);
+
+zipButton.style.background = '#d97706';
+zipButton.style.color = '#ffffff';
   if (!rows.length) {
     node('p', 'Әзірге тапсырған оқушы жоқ', panel);
   }
@@ -3872,7 +3885,7 @@ if (r.attempt_number > 1) {
 }
 
 // ===== ANTI-CHEAT REPORT СОҢЫ =====
-async function downloadStudentPDF(submissionId) {
+async function downloadStudentPDF(submissionId, returnBlob = false) {
 
   const data = check(
     await db.rpc('export_student_work', {
@@ -4041,11 +4054,30 @@ async function downloadStudentPDF(submissionId) {
     data.attempt_number
   ).replace(/[\\/:*?"<>|]/g, '_');
 
-  window.pdfMake
-    .createPdf(docDefinition)
-    .download(fileName + '.pdf');
+  const pdf = window.pdfMake.createPdf(docDefinition);
+
+if (returnBlob) {
+
+  const blob = await new Promise((resolve, reject) => {
+
+    try {
+      pdf.getBlob(resolve);
+    } catch (error) {
+      reject(error);
+    }
+
+  });
+
+  return {
+    blob: blob,
+    fileName: fileName + '.pdf'
+  };
+
 }
-async function downloadStudentWord(submissionId) {
+
+pdf.download(fileName + '.pdf');
+}
+async function downloadStudentWord(submissionId, returnBlob = false) {
 
   const data = check(
     await db.rpc('export_student_work', {
@@ -4261,7 +4293,14 @@ async function downloadStudentWord(submissionId) {
     data.title + '_әрекет_' +
     data.attempt_number
   ).replace(/[\\/:*?"<>|]/g, '_');
+if (returnBlob) {
 
+  return {
+    blob: blob,
+    fileName: fileName + '.docx'
+  };
+
+}
   const url = URL.createObjectURL(blob);
 
   const link = document.createElement('a');
@@ -5408,7 +5447,7 @@ function generatePedagogicalAnalysis(data) {
   };
 
 }
-  async function downloadClassExcel(assessmentId) {
+  async function downloadClassExcel(assessmentId, returnBlob = false) {
 
   const data = check(
     await db.rpc('export_class_results', {
@@ -5826,10 +5865,271 @@ XLSX.utils.book_append_sheet(
     data.subject_name + '_' +
     data.title
   ).replace(/[\\/:*?"<>|]/g, '_');
+if (returnBlob) {
 
+  const excelBuffer = XLSX.write(workbook, {
+    bookType: 'xlsx',
+    type: 'array'
+  });
+
+  const blob = new Blob(
+    [excelBuffer],
+    {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    }
+  );
+
+  return {
+    blob: blob,
+    fileName: fileName + '.xlsx'
+  };
+
+}
   XLSX.writeFile(
     workbook,
     fileName + '.xlsx'
+  );
+
+}
+function openZIPExport(assessmentId, parent) {
+
+  const old = parent.querySelector('.zip-export-panel');
+
+  if (old) {
+    old.remove();
+    return;
+  }
+
+  const panel = node('div', '', parent);
+
+  panel.className = 'item zip-export-panel';
+
+  node('h3', '📦 Жаппай жүктеу', panel);
+
+  node(
+    'p',
+    'Архивке қосылатын құжаттарды таңдаңыз:',
+    panel
+  );
+
+  function addChoice(title, checked) {
+
+    const label = node('label', '', panel);
+
+    label.style.display = 'flex';
+    label.style.alignItems = 'center';
+    label.style.gap = '10px';
+    label.style.margin = '12px 0';
+
+    const input = node('input', '', label);
+
+    input.type = 'checkbox';
+    input.checked = checked;
+    input.style.width = '20px';
+    input.style.height = '20px';
+
+    node('span', title, label);
+
+    return input;
+
+  }
+
+  const pdf = addChoice(
+    'Оқушылардың PDF жұмыстары',
+    true
+  );
+
+  const word = addChoice(
+    'Оқушылардың Word жұмыстары',
+    false
+  );
+
+  const excel = addChoice(
+    'Excel нәтижелері және педагогикалық талдау',
+    true
+  );
+
+  node(
+    'p',
+    'Архивке тек бекітілген қорытынды жұмыстар қосылады.',
+    panel
+  );
+
+  const button = actionButton(
+    panel,
+    '📦 ZIP архивін жүктеу',
+    async () => {
+
+      await downloadAssessmentZIP(
+        assessmentId,
+        {
+          pdf: pdf.checked,
+          word: word.checked,
+          excel: excel.checked
+        }
+      );
+
+    }
+  );
+
+  button.style.background = '#d97706';
+  button.style.color = '#ffffff';
+
+  actionButton(
+    panel,
+    'Жабу',
+    async () => panel.remove()
+  );
+
+}
+  async function downloadAssessmentZIP(
+  assessmentId,
+  options = {}
+) {
+
+  if (!window.JSZip) {
+    throw new Error('ZIP кітапханасы жүктелмеді');
+  }
+
+  const includePDF = options.pdf !== false;
+  const includeWord = options.word === true;
+  const includeExcel = options.excel !== false;
+
+  if (!includePDF && !includeWord && !includeExcel) {
+    throw new Error('Кемінде бір құжат түрін таңдаңыз');
+  }
+
+  const data = check(await db.rpc(
+    'export_class_results',
+    {
+      p_assessment_id: assessmentId
+    }
+  ));
+
+  const students = (data.students || []).filter(
+    s => s.status === 'approved' && s.submission_id
+  );
+
+  const zip = new JSZip();
+
+  let fileCount = 0;
+
+  const pdfFolder = includePDF && students.length
+    ? zip.folder('PDF')
+    : null;
+
+  const wordFolder = includeWord && students.length
+    ? zip.folder('Word')
+    : null;
+
+  for (let i = 0; i < students.length; i++) {
+
+    const student = students[i];
+
+    const prefix =
+      String(i + 1).padStart(3, '0') + '_';
+
+    msg(
+      'Құжаттар дайындалуда: ' +
+      (i + 1) + ' / ' + students.length
+    );
+
+    if (includePDF) {
+
+      const result = await downloadStudentPDF(
+        student.submission_id,
+        true
+      );
+
+      pdfFolder.file(
+        prefix + result.fileName,
+        result.blob
+      );
+
+      fileCount++;
+
+    }
+
+    if (includeWord) {
+
+      const result = await downloadStudentWord(
+        student.submission_id,
+        true
+      );
+
+      wordFolder.file(
+        prefix + result.fileName,
+        result.blob
+      );
+
+      fileCount++;
+
+    }
+
+  }
+
+  if (includeExcel) {
+
+    const result = await downloadClassExcel(
+      assessmentId,
+      true
+    );
+
+    zip.folder('Excel').file(
+      result.fileName,
+      result.blob
+    );
+
+    fileCount++;
+
+  }
+
+  if (!fileCount) {
+    throw new Error('Жүктеуге дайын құжаттар жоқ');
+  }
+
+  msg('ZIP архиві қалыптастырылуда...');
+
+  const archive = await zip.generateAsync(
+    {
+      type: 'blob',
+      compression: 'DEFLATE'
+    },
+    metadata => {
+      msg(
+        'ZIP дайындалуда: ' +
+        Math.round(metadata.percent) + '%'
+      );
+    }
+  );
+
+  const fileName = (
+    data.class_name + '_' +
+    data.subject_name + '_' +
+    data.title
+  ).replace(/[\\/:*?"<>|]/g, '_');
+
+  const url = URL.createObjectURL(archive);
+
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = fileName + '.zip';
+
+  document.body.appendChild(link);
+
+  link.click();
+
+  link.remove();
+
+  setTimeout(
+    () => URL.revokeObjectURL(url),
+    10000
+  );
+
+  msg(
+    'ZIP архиві дайын. Құжаттар саны: ' +
+    fileCount
   );
 
 }

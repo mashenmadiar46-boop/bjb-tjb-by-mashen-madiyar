@@ -1119,7 +1119,25 @@ excelButton.style.color = '#ffffff';
   '📦 Жаппай жүктеу — ZIP',
   async () => {
 
-    openZIPExport(id, panel);
+    try {
+  openZIPExport(id, panel);
+
+  const zipPanel = panel.querySelector(
+    '.zip-export-panel'
+  );
+
+  if (zipPanel) {
+    zipButton.after(zipPanel);
+
+    zipPanel.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center'
+    });
+  }
+
+} catch (error) {
+  alert('ZIP қатесі: ' + error.message);
+}
 
   }
 );

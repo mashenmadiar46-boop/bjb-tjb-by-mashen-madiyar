@@ -1050,7 +1050,28 @@ body.sidebarEnabled footer {
 }
 
 /* ===== REMOVE STUDENT DESIGN END ===== */
+/* ===== ROTATE CLASS CODE DESIGN ===== */
 
+.classRotateCodeButton {
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+  border-radius: 10px;
+  font-weight: 600;
+  padding: 12px 16px;
+}
+
+.classRotateCodeButton:hover:not(:disabled) {
+  background: #e0e7ff;
+  border-color: #a5b4fc;
+}
+
+.classRotateCodeButton:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* ===== ROTATE CLASS CODE DESIGN END ===== */
 /* ===== CLASS MANAGEMENT DESIGN END ===== */
 
 /* ===== PROFESSIONAL UI END ===== */
@@ -10082,7 +10103,93 @@ copyButton.classList.toggle(
       }
 
     };
+// ===== ROTATE CLASS JOIN CODE =====
 
+if (!r.is_archived) {
+
+  const rotateButton = node(
+    'button',
+    '🔄 Кодты жаңарту',
+    actions
+  );
+
+  rotateButton.type = 'button';
+
+  rotateButton.className =
+    'classRotateCodeButton';
+
+  rotateButton.onclick = async () => {
+
+    if (!isCurrent() || !card.isConnected) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `${r.name} сыныбының қосылу кодын жаңартасыз ба?\n\n` +
+      'Ескі код жарамсыз болады.\n' +
+      'Сыныптағы оқушылар, тапсырмалар және бағалар сақталады.'
+    );
+
+    if (!confirmed) return;
+
+    rotateButton.disabled = true;
+    copyButton.disabled = true;
+
+    rotateButton.textContent =
+      'Жаңартылуда...';
+
+    try {
+
+      const newCode = check(
+        await db.rpc('rotate_class_join_code', {
+          p_class_id: r.id
+        })
+      );
+
+      r.join_code = newCode;
+
+    } catch (error) {
+
+      if (user?.id === teacherId) {
+        msg(error.message, true);
+      }
+
+      rotateButton.disabled = false;
+      copyButton.disabled = false;
+
+      rotateButton.textContent =
+        '🔄 Кодты жаңарту';
+
+      return;
+
+    }
+
+    if (
+      user?.id !== teacherId ||
+      profile?.role !== 'teacher'
+    ) return;
+
+    try {
+
+      await classes();
+
+      msg('Қосылу коды сәтті жаңартылды!');
+
+    } catch (error) {
+
+      msg(
+        'Код жаңартылды, бірақ тізім жаңармады. ' +
+        'Бетті қайта жүктеңіз.',
+        true
+      );
+
+    }
+
+  };
+
+}
+
+// ===== ROTATE CLASS JOIN CODE END =====
     const studentsButton = node(
       'button',
       '👥 Оқушыларды көру',

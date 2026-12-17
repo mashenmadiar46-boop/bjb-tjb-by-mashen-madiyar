@@ -9711,6 +9711,83 @@ for (const r of visibleRows) {
 
     actions.className = 'classCardActions';
 
+// ===== CLASS ARCHIVE BUTTON =====
+
+if (!r.is_archived) {
+
+  const archiveButton = node(
+    'button',
+    '🗄️ Сыныпты мұрағаттау',
+    actions
+  );
+
+  archiveButton.type = 'button';
+
+  archiveButton.className = 'classArchiveButton';
+
+  archiveButton.onclick = async () => {
+
+    const confirmed = confirm(
+      `"${r.name}" сыныбын мұрағаттағыңыз келе ме?\n\n` +
+      'Оқушылар, БЖБ/ТЖБ жұмыстары және бағалар сақталады.\n\n' +
+      'Жаңа оқушылар қосыла алмайды.\n' +
+      'Жаңа бағалау жұмыстарын бастау мүмкін болмайды.'
+    );
+
+    if (!confirmed) return;
+
+    archiveButton.disabled = true;
+
+    try {
+
+      check(
+        await db.rpc('archive_class', {
+          p_class_id: r.id
+        })
+      );
+
+    } catch (error) {
+
+      msg(error.message, true);
+
+      alert(error.message);
+
+      archiveButton.disabled = false;
+
+      return;
+
+    }
+
+    try {
+
+      closeClassStudentsPanel();
+
+      currentClassArchiveTab = 'active';
+
+      await classes();
+
+      msg('Сынып сәтті мұрағатталды!');
+
+    } catch (error) {
+
+      msg(
+        'Сынып мұрағатталды, бірақ тізім жаңармады. ' +
+        'Бетті қайта жүктеңіз.',
+        true
+      );
+
+    } finally {
+
+      archiveButton.disabled = false;
+
+    }
+
+  };
+
+}
+
+// ===== CLASS ARCHIVE BUTTON END =====
+
 const deleteButton = node(
   'button',
   '🗑️ Сыныпты өшіру',

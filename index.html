@@ -1072,6 +1072,59 @@ body.sidebarEnabled footer {
 }
 
 /* ===== ROTATE CLASS CODE DESIGN END ===== */
+/* ===== CLASS JOIN STATUS DESIGN ===== */
+
+.classJoinStatus {
+  padding: 12px 14px;
+  margin: 12px 0;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.classJoinStatus.open {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+
+.classJoinStatus.closed {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.classJoinStatus strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.classJoinToggleButton {
+  padding: 12px 16px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.classJoinToggleButton.closeJoin {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.classJoinToggleButton.openJoin {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+
+.classJoinToggleButton:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* ===== CLASS JOIN STATUS DESIGN END ===== */
 /* ===== CLASS MANAGEMENT DESIGN END ===== */
 
 /* ===== PROFESSIONAL UI END ===== */
@@ -9649,7 +9702,7 @@ classes = async function() {
 
   const rows = check(
     await db.from('classes')
-      .select('id,name,join_code,is_archived,archived_at')
+      .select('id,name,join_code,is_archived,archived_at,is_join_open')
       .eq('teacher_id', teacherId)
       .order('name')
   );
@@ -9790,7 +9843,39 @@ if (r.is_archived && r.archived_at) {
   archiveDate.className = 'classArchiveDate';
 
 }
+// ===== CLASS JOIN STATUS =====
 
+if (!r.is_archived) {
+
+  const joinStatus = node(
+    'div',
+    '',
+    card
+  );
+
+  joinStatus.className =
+    'classJoinStatus ' +
+    (r.is_join_open ? 'open' : 'closed');
+
+  node(
+    'strong',
+    r.is_join_open
+      ? '🔓 Қосылу ашық'
+      : '🔒 Қосылу жабық',
+    joinStatus
+  );
+
+  node(
+    'div',
+    r.is_join_open
+      ? 'Жаңа оқушылар код арқылы қосыла алады.'
+      : 'Жаңа оқушылар дұрыс кодпен де қосыла алмайды.',
+    joinStatus
+  );
+
+}
+
+// ===== CLASS JOIN STATUS END =====
     const codeBox = node('div', '', card);
 
     codeBox.className = 'classJoinCode';
@@ -9906,7 +9991,7 @@ if (r.is_archived) {
     const confirmed = confirm(
       `"${r.name}" сыныбын қалпына келтіргіңіз келе ме?\n\n` +
       'Сынып қайта белсенді болады.\n' +
-      'Оқушылар бұрынғы кодпен қосыла алады.\n' +
+      'Сыныпқа қосылудың бұрынғы мәртебесі сақталады.\n' +
       'Жаңа БЖБ/ТЖБ жұмыстарын құруға болады.'
     );
 
@@ -10190,7 +10275,115 @@ if (!r.is_archived) {
 }
 
 // ===== ROTATE CLASS JOIN CODE END =====
-    const studentsButton = node(
+// ===== CLASS JOIN STATUS TOGGLE =====
+
+if (!r.is_archived) {
+
+  const joinToggleButton = node(
+    'button',
+    r.is_join_open
+      ? '🔒 Қосылуды жабу'
+      : '🔓 Қосылуды ашу',
+    actions
+  );
+
+  joinToggleButton.type = 'button';
+
+  joinToggleButton.className =
+    'classJoinToggleButton ' +
+    (r.is_join_open ? 'closeJoin' : 'openJoin');
+
+  joinToggleButton.onclick = async () => {
+
+    if (!isCurrent() || !card.isConnected) {
+      return;
+    }
+
+    const nextStatus = !r.is_join_open;
+
+    const confirmed = window.confirm(
+      nextStatus
+        ? `"${r.name}" сыныбына қосылуды ашасыз ба?\n\n` +
+          'Жаңа оқушылар код арқылы қосыла алады.'
+        : `"${r.name}" сыныбына қосылуды жабасыз ба?\n\n` +
+          'Жаңа оқушылар дұрыс кодпен де қосыла алмайды.\n\n' +
+          'Бұрынғы оқушылар, тапсырмалар және бағалар сақталады.'
+    );
+
+    if (!confirmed) return;
+
+    joinToggleButton.disabled = true;
+
+    joinToggleButton.textContent =
+      'Жаңартылуда...';
+
+    try {
+
+      const newStatus = check(
+        await db.rpc('set_class_join_status', {
+          p_class_id: r.id,
+          p_is_open: nextStatus
+        })
+      );
+
+      r.is_join_open = newStatus;
+
+    } catch (error) {
+
+      if (
+        user?.id === teacherId &&
+        profile?.role === 'teacher'
+      ) {
+
+        msg(
+          error.message +
+          ' Мәртебені тексеру үшін бетті жаңартыңыз.',
+          true
+        );
+
+      }
+
+      joinToggleButton.disabled = false;
+
+      joinToggleButton.textContent =
+        r.is_join_open
+          ? '🔒 Қосылуды жабу'
+          : '🔓 Қосылуды ашу';
+
+      return;
+
+    }
+
+    if (
+      user?.id !== teacherId ||
+      profile?.role !== 'teacher'
+    ) return;
+
+    try {
+
+      await classes();
+
+      msg(
+        r.is_join_open
+          ? 'Сыныпқа қосылу сәтті ашылды!'
+          : 'Сыныпқа қосылу сәтті жабылды!'
+      );
+
+    } catch (error) {
+
+      msg(
+        'Мәртебе өзгертілді, бірақ тізім жаңармады. ' +
+        'Бетті қайта жүктеңіз.',
+        true
+      );
+
+    }
+
+  };
+
+}
+
+// ===== CLASS JOIN STATUS TOGGLE END =====    const studentsButton = node(
       'button',
       '👥 Оқушыларды көру',
       actions

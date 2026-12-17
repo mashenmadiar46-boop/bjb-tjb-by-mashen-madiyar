@@ -9672,7 +9672,10 @@ for (const r of visibleRows) {
     card.className = 'item';
 
     card.dataset.classId = r.id;
-
+card.classList.toggle(
+  'archivedClass',
+  r.is_archived
+);
     const header = node('div', '', card);
 
     header.className = 'classCardHeader';
@@ -9695,10 +9698,38 @@ for (const r of visibleRows) {
 
     subtitle.className = 'classCardSubtitle';
 
+const statusBadge = node(
+  'div',
+  r.is_archived
+    ? '● Мұрағатталған'
+    : '● Белсенді',
+  info
+);
+
+statusBadge.className =
+  'classArchiveBadge ' +
+  (r.is_archived ? 'archived' : 'active');
+
+if (r.is_archived && r.archived_at) {
+
+  const archiveDate = node(
+    'div',
+    'Мұрағатталған күні: ' +
+    formatDate(r.archived_at),
+    card
+  );
+
+  archiveDate.className = 'classArchiveDate';
+
+}
+
     const codeBox = node('div', '', card);
 
     codeBox.className = 'classJoinCode';
-
+codeBox.classList.toggle(
+  'hidden',
+  r.is_archived
+);
     node(
       'div',
       'Сыныпқа қосылу коды',
@@ -9787,6 +9818,83 @@ if (!r.is_archived) {
 }
 
 // ===== CLASS ARCHIVE BUTTON END =====
+
+// ===== CLASS RESTORE BUTTON =====
+
+if (r.is_archived) {
+
+  const restoreButton = node(
+    'button',
+    '↩️ Қалпына келтіру',
+    actions
+  );
+
+  restoreButton.type = 'button';
+
+  restoreButton.className = 'classRestoreButton';
+
+  restoreButton.onclick = async () => {
+
+    const confirmed = confirm(
+      `"${r.name}" сыныбын қалпына келтіргіңіз келе ме?\n\n` +
+      'Сынып қайта белсенді болады.\n' +
+      'Оқушылар бұрынғы кодпен қосыла алады.\n' +
+      'Жаңа БЖБ/ТЖБ жұмыстарын құруға болады.'
+    );
+
+    if (!confirmed) return;
+
+    restoreButton.disabled = true;
+
+    try {
+
+      check(
+        await db.rpc('restore_class', {
+          p_class_id: r.id
+        })
+      );
+
+    } catch (error) {
+
+      msg(error.message, true);
+
+      alert(error.message);
+
+      restoreButton.disabled = false;
+
+      return;
+
+    }
+
+    try {
+
+      closeClassStudentsPanel();
+
+      currentClassArchiveTab = 'active';
+
+      await classes();
+
+      msg('Сынып сәтті қалпына келтірілді!');
+
+    } catch (error) {
+
+      msg(
+        'Сынып қалпына келтірілді, бірақ тізім жаңармады. ' +
+        'Бетті қайта жүктеңіз.',
+        true
+      );
+
+    } finally {
+
+      restoreButton.disabled = false;
+
+    }
+
+  };
+
+}
+
+// ===== CLASS RESTORE BUTTON END =====
 
 const deleteButton = node(
   'button',
@@ -9902,7 +10010,13 @@ renameButton.onclick = async () => {
 
     copyButton.className = 'secondary';
 
-    copyButton.disabled = !r.join_code;
+    copyButton.disabled =
+  !r.join_code || r.is_archived;
+
+copyButton.classList.toggle(
+  'hidden',
+  r.is_archived
+);
 
     copyButton.onclick = async () => {
 

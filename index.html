@@ -1004,6 +1004,53 @@ body.sidebarEnabled footer {
 
 /* ===== CLASS ARCHIVE DESIGN END ===== */
 
+/* ===== REMOVE STUDENT DESIGN ===== */
+
+.classStudentRow > div:nth-child(3) {
+  flex: 1;
+  min-width: 0;
+}
+
+.classRemoveStudentButton {
+  width: auto;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 10px 16px;
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.classRemoveStudentButton:hover:not(:disabled) {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.classRemoveStudentButton:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+
+  .classStudentRow {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .classRemoveStudentButton {
+    width: 100%;
+    margin-top: 4px;
+  }
+
+}
+
+/* ===== REMOVE STUDENT DESIGN END ===== */
+
 /* ===== CLASS MANAGEMENT DESIGN END ===== */
 
 /* ===== PROFESSIONAL UI END ===== */
@@ -10271,6 +10318,112 @@ async function showClassStudents(classId, className) {
         );
 
         role.className = 'classCardSubtitle';
+
+// ===== REMOVE STUDENT BUTTON =====
+
+const removeButton = node(
+  'button',
+  '👤 Шығару',
+  row
+);
+
+removeButton.type = 'button';
+
+removeButton.className =
+  'classRemoveStudentButton';
+
+removeButton.onclick = async () => {
+
+  if (
+    request !== classStudentsRequest ||
+    user?.id !== teacherId ||
+    profile?.role !== 'teacher' ||
+    !panel.isConnected
+  ) return;
+
+  const studentName =
+    s.full_name || 'Оқушы';
+
+  const confirmed = window.confirm(
+    `${studentName} оқушысын ` +
+    `${className} сыныбынан шығарасыз ба?\n\n` +
+    'Оқушының аккаунты мен бұрынғы ' +
+    'бағалары сақталады.'
+  );
+
+  if (!confirmed) return;
+
+  removeButton.disabled = true;
+
+  removeButton.textContent =
+    'Шығарылуда...';
+
+  try {
+
+    check(
+      await db.rpc('remove_class_student', {
+        p_class_id: classId,
+        p_student_id: s.student_id
+      })
+    );
+
+  } catch (error) {
+
+    if (user?.id === teacherId) {
+      msg(error.message, true);
+    }
+
+    removeButton.disabled = false;
+
+    removeButton.textContent =
+      '👤 Шығару';
+
+    return;
+
+  }
+
+  if (
+    user?.id !== teacherId ||
+    profile?.role !== 'teacher'
+  ) return;
+
+  msg(
+    `${studentName} сыныптан шығарылды.`
+  );
+
+  try {
+
+    await classes();
+
+    if (
+      request === classStudentsRequest &&
+      user?.id === teacherId &&
+      panel.isConnected &&
+      !$('teacherClassesPage')
+        .classList.contains('hidden')
+    ) {
+
+      await showClassStudents(
+        classId,
+        className
+      );
+
+    }
+
+  } catch (error) {
+
+    msg(
+      'Оқушы шығарылды, бірақ тізімді ' +
+      'жаңарту мүмкін болмады. ' +
+      'Бетті қайта жүктеңіз.',
+      true
+    );
+
+  }
+
+};
+
+// ===== REMOVE STUDENT BUTTON END =====
 
       });
 
